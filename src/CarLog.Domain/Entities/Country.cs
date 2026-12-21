@@ -20,4 +20,7 @@ public sealed class Country : BaseEntity
 
     /// <summary>The English name.</summary>
     public string NameEn { get; private set; } = string.Empty;
+
+    /// <summary>The international calling code such as +966, or null for a territory without one (D-61).</summary>
+    public string? CallingCode { get; private set; }
 }

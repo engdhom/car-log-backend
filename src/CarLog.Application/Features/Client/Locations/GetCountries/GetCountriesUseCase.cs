@@ -16,7 +16,12 @@ internal sealed class GetCountriesUseCase(ILocationRepository locations) : IGetC
         var countryIdsWithRegions = await locations.GetCountryIdsWithRegionsAsync(cancellationToken);
 
         return countries
-            .Select(country => new GetCountriesOutDto(country.Id, country.NameAr, country.NameEn, countryIdsWithRegions.Contains(country.Id)))
+            .Select(country => new GetCountriesOutDto(
+                country.Id,
+                country.NameAr,
+                country.NameEn,
+                country.CallingCode,
+                countryIdsWithRegions.Contains(country.Id)))
             .ToList();
     }
 }

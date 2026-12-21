@@ -24,7 +24,7 @@ All routes are under `/api`. Bodies are JSON. Protected routes need `Authorizati
 | 9 | `POST /api/accounts/password-reset/request` | — | FR-7 step 1 | `email` | — (202, always the same, D-18) |
 | 10 | `POST /api/accounts/password-reset/resend` | — | FR-7 step 2 | `email` | `codeDeliveryStatus, resendAvailableInSeconds` (here the limits are shown) |
 | 11 | `POST /api/accounts/password-reset/confirm` | — | FR-7 step 2 | `email, code, newPassword, confirmNewPassword` | — (204) |
-| 12 | `GET /api/locations/countries` | — | FR-6 | — | `[{ id, nameAr, nameEn, hasRegions }]`, Saudi Arabia first then Arabic order |
+| 12 | `GET /api/locations/countries` | — | FR-6 | — | `[{ id, nameAr, nameEn, callingCode, hasRegions }]` (callingCode such as `+966`, or null; the mobile code list uses the non-null ones, D-61), Saudi Arabia first then Arabic order |
 | 13 | `GET /api/locations/countries/{countryId}/regions` | — | FR-6 | — | `[{ id, nameAr, nameEn }]` |
 | 14 | `GET /api/locations/regions/{regionId}/cities` | — | FR-6 | — | `[{ id, nameAr, nameEn }]` |
 | 15 | `GET /api/legal-documents/{kind}` (`terms` or `privacy`) | — | FR-1 (D-23) | — | `kind, version, content, publishedAt` of the current version |

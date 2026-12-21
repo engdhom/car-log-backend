@@ -23,6 +23,223 @@ namespace CarLog.Infrastructure.Persistence.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("CarLog.Domain.Entities.City", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnOrder(0);
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)")
+                        .HasColumnOrder(1000);
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnOrder(1001);
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)")
+                        .HasColumnOrder(1004);
+
+                    b.Property<Guid?>("DeletedBy")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnOrder(1005);
+
+                    b.Property<string>("NameAr")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnOrder(2);
+
+                    b.Property<string>("NameEn")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnOrder(3);
+
+                    b.Property<Guid>("RegionId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnOrder(1);
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)")
+                        .HasColumnOrder(1002);
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnOrder(1003);
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RegionId", "NameAr")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Cities_RegionId_NameAr")
+                        .HasFilter("[DeletedAt] IS NULL");
+
+                    b.HasIndex("RegionId", "NameEn")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Cities_RegionId_NameEn")
+                        .HasFilter("[DeletedAt] IS NULL");
+
+                    b.ToTable("Cities", "locations", t =>
+                        {
+                            t.HasCheckConstraint("CK_Cities_NameAr_NotEmpty", "LEN(TRIM([NameAr])) > 0");
+
+                            t.HasCheckConstraint("CK_Cities_NameEn_NotEmpty", "LEN(TRIM([NameEn])) > 0");
+                        });
+                });
+
+            modelBuilder.Entity("CarLog.Domain.Entities.Country", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnOrder(0);
+
+                    b.Property<string>("CallingCode")
+                        .HasMaxLength(5)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(5)")
+                        .HasColumnOrder(4);
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)")
+                        .HasColumnOrder(1000);
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnOrder(1001);
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)")
+                        .HasColumnOrder(1004);
+
+                    b.Property<Guid?>("DeletedBy")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnOrder(1005);
+
+                    b.Property<string>("IsoCode")
+                        .IsRequired()
+                        .HasMaxLength(2)
+                        .IsUnicode(false)
+                        .HasColumnType("char(2)")
+                        .HasColumnOrder(1)
+                        .IsFixedLength();
+
+                    b.Property<string>("NameAr")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnOrder(2);
+
+                    b.Property<string>("NameEn")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnOrder(3);
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)")
+                        .HasColumnOrder(1002);
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnOrder(1003);
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IsoCode")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Countries_IsoCode")
+                        .HasFilter("[DeletedAt] IS NULL");
+
+                    b.HasIndex("NameAr")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Countries_NameAr")
+                        .HasFilter("[DeletedAt] IS NULL");
+
+                    b.HasIndex("NameEn")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Countries_NameEn")
+                        .HasFilter("[DeletedAt] IS NULL");
+
+                    b.ToTable("Countries", "locations", t =>
+                        {
+                            t.HasCheckConstraint("CK_Countries_CallingCode_Format", "[CallingCode] IS NULL OR ([CallingCode] LIKE '+[1-9]%' AND [CallingCode] NOT LIKE '+%[^0-9]%' AND LEN([CallingCode]) BETWEEN 2 AND 5)");
+
+                            t.HasCheckConstraint("CK_Countries_IsoCode_Format", "[IsoCode] LIKE '[A-Z][A-Z]' COLLATE Latin1_General_BIN");
+
+                            t.HasCheckConstraint("CK_Countries_NameAr_NotEmpty", "LEN(TRIM([NameAr])) > 0");
+
+                            t.HasCheckConstraint("CK_Countries_NameEn_NotEmpty", "LEN(TRIM([NameEn])) > 0");
+                        });
+                });
+
+            modelBuilder.Entity("CarLog.Domain.Entities.FailedSignInAttempt", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnOrder(0);
+
+                    b.Property<DateTime?>("ClearedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)")
+                        .HasColumnOrder(2);
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)")
+                        .HasColumnOrder(1000);
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnOrder(1001);
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)")
+                        .HasColumnOrder(1004);
+
+                    b.Property<Guid?>("DeletedBy")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnOrder(1005);
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)")
+                        .HasColumnOrder(1);
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)")
+                        .HasColumnOrder(1002);
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnOrder(1003);
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Email", "CreatedAt")
+                        .IsDescending(false, true)
+                        .HasDatabaseName("IX_FailedSignInAttempts_Email_CreatedAt")
+                        .HasFilter("[ClearedAt] IS NULL AND [DeletedAt] IS NULL");
+
+                    b.ToTable("FailedSignInAttempts", "users", t =>
+                        {
+                            t.HasCheckConstraint("CK_FailedSignInAttempts_Email_NotEmpty", "LEN([Email]) > 0");
+                        });
+                });
+
             modelBuilder.Entity("CarLog.Domain.Entities.LegalDocument", b =>
                 {
                     b.Property<Guid>("Id")
@@ -151,285 +368,6 @@ namespace CarLog.Infrastructure.Persistence.Migrations
                         .HasFilter("[DeletedAt] IS NULL");
 
                     b.ToTable("LegalDocumentAcceptances", "legal");
-                });
-
-            modelBuilder.Entity("CarLog.Domain.Entities.City", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
-                        .HasColumnOrder(0);
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasPrecision(3)
-                        .HasColumnType("datetime2(3)")
-                        .HasColumnOrder(1000);
-
-                    b.Property<Guid?>("CreatedBy")
-                        .HasColumnType("uniqueidentifier")
-                        .HasColumnOrder(1001);
-
-                    b.Property<DateTime?>("DeletedAt")
-                        .HasPrecision(3)
-                        .HasColumnType("datetime2(3)")
-                        .HasColumnOrder(1004);
-
-                    b.Property<Guid?>("DeletedBy")
-                        .HasColumnType("uniqueidentifier")
-                        .HasColumnOrder(1005);
-
-                    b.Property<string>("NameAr")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)")
-                        .HasColumnOrder(2);
-
-                    b.Property<string>("NameEn")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)")
-                        .HasColumnOrder(3);
-
-                    b.Property<Guid>("RegionId")
-                        .HasColumnType("uniqueidentifier")
-                        .HasColumnOrder(1);
-
-                    b.Property<DateTime?>("UpdatedAt")
-                        .HasPrecision(3)
-                        .HasColumnType("datetime2(3)")
-                        .HasColumnOrder(1002);
-
-                    b.Property<Guid?>("UpdatedBy")
-                        .HasColumnType("uniqueidentifier")
-                        .HasColumnOrder(1003);
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("RegionId", "NameAr")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Cities_RegionId_NameAr")
-                        .HasFilter("[DeletedAt] IS NULL");
-
-                    b.HasIndex("RegionId", "NameEn")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Cities_RegionId_NameEn")
-                        .HasFilter("[DeletedAt] IS NULL");
-
-                    b.ToTable("Cities", "locations", t =>
-                        {
-                            t.HasCheckConstraint("CK_Cities_NameAr_NotEmpty", "LEN(TRIM([NameAr])) > 0");
-
-                            t.HasCheckConstraint("CK_Cities_NameEn_NotEmpty", "LEN(TRIM([NameEn])) > 0");
-                        });
-                });
-
-            modelBuilder.Entity("CarLog.Domain.Entities.Country", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
-                        .HasColumnOrder(0);
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasPrecision(3)
-                        .HasColumnType("datetime2(3)")
-                        .HasColumnOrder(1000);
-
-                    b.Property<Guid?>("CreatedBy")
-                        .HasColumnType("uniqueidentifier")
-                        .HasColumnOrder(1001);
-
-                    b.Property<DateTime?>("DeletedAt")
-                        .HasPrecision(3)
-                        .HasColumnType("datetime2(3)")
-                        .HasColumnOrder(1004);
-
-                    b.Property<Guid?>("DeletedBy")
-                        .HasColumnType("uniqueidentifier")
-                        .HasColumnOrder(1005);
-
-                    b.Property<string>("IsoCode")
-                        .IsRequired()
-                        .HasMaxLength(2)
-                        .IsUnicode(false)
-                        .HasColumnType("char(2)")
-                        .HasColumnOrder(1)
-                        .IsFixedLength();
-
-                    b.Property<string>("NameAr")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)")
-                        .HasColumnOrder(2);
-
-                    b.Property<string>("NameEn")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)")
-                        .HasColumnOrder(3);
-
-                    b.Property<DateTime?>("UpdatedAt")
-                        .HasPrecision(3)
-                        .HasColumnType("datetime2(3)")
-                        .HasColumnOrder(1002);
-
-                    b.Property<Guid?>("UpdatedBy")
-                        .HasColumnType("uniqueidentifier")
-                        .HasColumnOrder(1003);
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("IsoCode")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Countries_IsoCode")
-                        .HasFilter("[DeletedAt] IS NULL");
-
-                    b.HasIndex("NameAr")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Countries_NameAr")
-                        .HasFilter("[DeletedAt] IS NULL");
-
-                    b.HasIndex("NameEn")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Countries_NameEn")
-                        .HasFilter("[DeletedAt] IS NULL");
-
-                    b.ToTable("Countries", "locations", t =>
-                        {
-                            t.HasCheckConstraint("CK_Countries_IsoCode_Format", "[IsoCode] LIKE '[A-Z][A-Z]' COLLATE Latin1_General_BIN");
-
-                            t.HasCheckConstraint("CK_Countries_NameAr_NotEmpty", "LEN(TRIM([NameAr])) > 0");
-
-                            t.HasCheckConstraint("CK_Countries_NameEn_NotEmpty", "LEN(TRIM([NameEn])) > 0");
-                        });
-                });
-
-            modelBuilder.Entity("CarLog.Domain.Entities.Region", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
-                        .HasColumnOrder(0);
-
-                    b.Property<Guid>("CountryId")
-                        .HasColumnType("uniqueidentifier")
-                        .HasColumnOrder(1);
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasPrecision(3)
-                        .HasColumnType("datetime2(3)")
-                        .HasColumnOrder(1000);
-
-                    b.Property<Guid?>("CreatedBy")
-                        .HasColumnType("uniqueidentifier")
-                        .HasColumnOrder(1001);
-
-                    b.Property<DateTime?>("DeletedAt")
-                        .HasPrecision(3)
-                        .HasColumnType("datetime2(3)")
-                        .HasColumnOrder(1004);
-
-                    b.Property<Guid?>("DeletedBy")
-                        .HasColumnType("uniqueidentifier")
-                        .HasColumnOrder(1005);
-
-                    b.Property<string>("NameAr")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)")
-                        .HasColumnOrder(2);
-
-                    b.Property<string>("NameEn")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)")
-                        .HasColumnOrder(3);
-
-                    b.Property<DateTime?>("UpdatedAt")
-                        .HasPrecision(3)
-                        .HasColumnType("datetime2(3)")
-                        .HasColumnOrder(1002);
-
-                    b.Property<Guid?>("UpdatedBy")
-                        .HasColumnType("uniqueidentifier")
-                        .HasColumnOrder(1003);
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("CountryId", "NameAr")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Regions_CountryId_NameAr")
-                        .HasFilter("[DeletedAt] IS NULL");
-
-                    b.HasIndex("CountryId", "NameEn")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Regions_CountryId_NameEn")
-                        .HasFilter("[DeletedAt] IS NULL");
-
-                    b.ToTable("Regions", "locations", t =>
-                        {
-                            t.HasCheckConstraint("CK_Regions_NameAr_NotEmpty", "LEN(TRIM([NameAr])) > 0");
-
-                            t.HasCheckConstraint("CK_Regions_NameEn_NotEmpty", "LEN(TRIM([NameEn])) > 0");
-                        });
-                });
-
-            modelBuilder.Entity("CarLog.Domain.Entities.FailedSignInAttempt", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
-                        .HasColumnOrder(0);
-
-                    b.Property<DateTime?>("ClearedAt")
-                        .HasPrecision(3)
-                        .HasColumnType("datetime2(3)")
-                        .HasColumnOrder(2);
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasPrecision(3)
-                        .HasColumnType("datetime2(3)")
-                        .HasColumnOrder(1000);
-
-                    b.Property<Guid?>("CreatedBy")
-                        .HasColumnType("uniqueidentifier")
-                        .HasColumnOrder(1001);
-
-                    b.Property<DateTime?>("DeletedAt")
-                        .HasPrecision(3)
-                        .HasColumnType("datetime2(3)")
-                        .HasColumnOrder(1004);
-
-                    b.Property<Guid?>("DeletedBy")
-                        .HasColumnType("uniqueidentifier")
-                        .HasColumnOrder(1005);
-
-                    b.Property<string>("Email")
-                        .IsRequired()
-                        .HasMaxLength(256)
-                        .HasColumnType("nvarchar(256)")
-                        .HasColumnOrder(1);
-
-                    b.Property<DateTime?>("UpdatedAt")
-                        .HasPrecision(3)
-                        .HasColumnType("datetime2(3)")
-                        .HasColumnOrder(1002);
-
-                    b.Property<Guid?>("UpdatedBy")
-                        .HasColumnType("uniqueidentifier")
-                        .HasColumnOrder(1003);
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("Email", "CreatedAt")
-                        .IsDescending(false, true)
-                        .HasDatabaseName("IX_FailedSignInAttempts_Email_CreatedAt")
-                        .HasFilter("[ClearedAt] IS NULL AND [DeletedAt] IS NULL");
-
-                    b.ToTable("FailedSignInAttempts", "users", t =>
-                        {
-                            t.HasCheckConstraint("CK_FailedSignInAttempts_Email_NotEmpty", "LEN([Email]) > 0");
-                        });
                 });
 
             modelBuilder.Entity("CarLog.Domain.Entities.OneTimeCode", b =>
@@ -663,6 +601,76 @@ namespace CarLog.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("CarLog.Domain.Entities.Region", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnOrder(0);
+
+                    b.Property<Guid>("CountryId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnOrder(1);
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)")
+                        .HasColumnOrder(1000);
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnOrder(1001);
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)")
+                        .HasColumnOrder(1004);
+
+                    b.Property<Guid?>("DeletedBy")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnOrder(1005);
+
+                    b.Property<string>("NameAr")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnOrder(2);
+
+                    b.Property<string>("NameEn")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnOrder(3);
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)")
+                        .HasColumnOrder(1002);
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnOrder(1003);
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CountryId", "NameAr")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Regions_CountryId_NameAr")
+                        .HasFilter("[DeletedAt] IS NULL");
+
+                    b.HasIndex("CountryId", "NameEn")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Regions_CountryId_NameEn")
+                        .HasFilter("[DeletedAt] IS NULL");
+
+                    b.ToTable("Regions", "locations", t =>
+                        {
+                            t.HasCheckConstraint("CK_Regions_NameAr_NotEmpty", "LEN(TRIM([NameAr])) > 0");
+
+                            t.HasCheckConstraint("CK_Regions_NameEn_NotEmpty", "LEN(TRIM([NameEn])) > 0");
+                        });
+                });
+
             modelBuilder.Entity("CarLog.Domain.Entities.User", b =>
                 {
                     b.Property<Guid>("Id")
@@ -776,6 +784,15 @@ namespace CarLog.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("CarLog.Domain.Entities.City", b =>
+                {
+                    b.HasOne("CarLog.Domain.Entities.Region", null)
+                        .WithMany()
+                        .HasForeignKey("RegionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("CarLog.Domain.Entities.LegalDocumentAcceptance", b =>
                 {
                     b.HasOne("CarLog.Domain.Entities.LegalDocument", null)
@@ -787,24 +804,6 @@ namespace CarLog.Infrastructure.Persistence.Migrations
                     b.HasOne("CarLog.Domain.Entities.User", null)
                         .WithMany()
                         .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-                });
-
-            modelBuilder.Entity("CarLog.Domain.Entities.City", b =>
-                {
-                    b.HasOne("CarLog.Domain.Entities.Region", null)
-                        .WithMany()
-                        .HasForeignKey("RegionId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-                });
-
-            modelBuilder.Entity("CarLog.Domain.Entities.Region", b =>
-                {
-                    b.HasOne("CarLog.Domain.Entities.Country", null)
-                        .WithMany()
-                        .HasForeignKey("CountryId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
@@ -828,6 +827,15 @@ namespace CarLog.Infrastructure.Persistence.Migrations
                     b.HasOne("CarLog.Domain.Entities.User", null)
                         .WithMany()
                         .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("CarLog.Domain.Entities.Region", b =>
+                {
+                    b.HasOne("CarLog.Domain.Entities.Country", null)
+                        .WithMany()
+                        .HasForeignKey("CountryId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
