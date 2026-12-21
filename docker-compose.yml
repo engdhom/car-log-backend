@@ -1,0 +1,24 @@
+# Local development services for CarLog.
+# Start: docker compose up -d   (the SA password comes from .env, which is not committed)
+services:
+  sql:
+    image: mcr.microsoft.com/mssql/server:2025-latest
+    container_name: carlog-sql
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: ${CARLOG_SQL_SA_PASSWORD:?Set CARLOG_SQL_SA_PASSWORD in .env}
+      MSSQL_COLLATION: Arabic_100_CI_AS_SC_UTF8
+    ports:
+      - "1433:1433"
+    volumes:
+      - carlog-sql-data:/var/opt/mssql
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: carlog-mailpit
+    ports:
+      - "1025:1025"   # SMTP
+      - "8025:8025"   # Web UI and API
+
+volumes:
+  carlog-sql-data:

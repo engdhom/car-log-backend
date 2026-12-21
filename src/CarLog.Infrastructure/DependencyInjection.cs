@@ -1,5 +1,7 @@
+using CarLog.Application.Abstractions.Email;
 using CarLog.Application.Abstractions.Persistence;
 using CarLog.Application.Abstractions.Security;
+using CarLog.Infrastructure.Email;
 using CarLog.Infrastructure.Persistence;
 using CarLog.Infrastructure.Security;
 using Microsoft.EntityFrameworkCore;
@@ -42,6 +44,14 @@ public static class DependencyInjection
         services.AddSingleton<ISecretGenerator, SecretGenerator>();
         services.AddSingleton<ISecretHasher, HmacSecretHasher>();
         services.AddSingleton<IAccessTokenIssuer, JwtAccessTokenIssuer>();
+
+        // Email over SMTP
+        services.AddOptions<SmtpOptions>()
+            .Bind(configuration.GetSection(SmtpOptions.SectionName))
+            .Validate(settings => settings.Host.Length > 0 && settings.Port > 0 && settings.FromAddress.Length > 0,
+                "Smtp:Host, Smtp:Port and Smtp:FromAddress are required")
+            .ValidateOnStart();
+        services.AddSingleton<IEmailSender, SmtpEmailSender>();
 
         // Find every concrete repository
         var repositoryTypes = typeof(DependencyInjection).Assembly.GetTypes()
