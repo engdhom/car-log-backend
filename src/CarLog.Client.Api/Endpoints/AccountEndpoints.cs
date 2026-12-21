@@ -48,16 +48,45 @@ internal static class AccountEndpoints
         anonymous.MapPost("/email-confirmation/resend", async (ResendEmailConfirmationInDto input, IResendEmailConfirmationUseCase useCase, CancellationToken cancellationToken) =>
             Results.Ok(await useCase.ExecuteAsync(input, cancellationToken)));
 
-        anonymous.MapPost("/sign-in", async (SignInInDto input, ISignInUseCase useCase, CancellationToken cancellationToken) =>
-            Results.Ok(await useCase.ExecuteAsync(input, cancellationToken)));
+        // The website gets the refresh token in an HttpOnly cookie, the mobile app in the body (A4)
+        anonymous.MapPost("/sign-in", async (SignInInDto input, HttpContext httpContext, ISignInUseCase useCase, CancellationToken cancellationToken) =>
+        {
+            var session = await useCase.ExecuteAsync(input, cancellationToken);
+            if (!RefreshTokenCookie.IsWebClient(httpContext.Request))
+            {
+                return Results.Ok(session);
+            }
 
-        anonymous.MapPost("/refresh", async (RefreshSessionInDto input, IRefreshSessionUseCase useCase, CancellationToken cancellationToken) =>
-            Results.Ok(await useCase.ExecuteAsync(input, cancellationToken)));
+            RefreshTokenCookie.Write(httpContext.Response, session.RefreshToken!, session.RefreshTokenExpiresAt);
+            return Results.Ok(session with { RefreshToken = null });
+        });
+
+        // The token comes from the body, or from the cookie when the body has none
+        anonymous.MapPost("/refresh", async (RefreshSessionInDto? input, HttpContext httpContext, IRefreshSessionUseCase useCase, CancellationToken cancellationToken) =>
+        {
+            var refreshToken = input?.RefreshToken ?? RefreshTokenCookie.Read(httpContext.Request) ?? string.Empty;
+            var session = await useCase.ExecuteAsync(new RefreshSessionInDto(refreshToken), cancellationToken);
+            if (!RefreshTokenCookie.IsWebClient(httpContext.Request))
+            {
+                return Results.Ok(session);
+            }
+
+            RefreshTokenCookie.Write(httpContext.Response, session.RefreshToken!, session.RefreshTokenExpiresAt);
+            return Results.Ok(session with { RefreshToken = null });
+        });
 
         // The refresh token is the proof, so sign-out works after the access token expires (Q-13)
-        anonymous.MapPost("/sign-out", async (SignOutInDto input, ISignOutUseCase useCase, CancellationToken cancellationToken) =>
+        anonymous.MapPost("/sign-out", async (SignOutInDto? input, HttpContext httpContext, ISignOutUseCase useCase, CancellationToken cancellationToken) =>
         {
-            await useCase.ExecuteAsync(input, cancellationToken);
+            var refreshToken = input?.RefreshToken ?? RefreshTokenCookie.Read(httpContext.Request) ?? string.Empty;
+            await useCase.ExecuteAsync(new SignOutInDto(refreshToken), cancellationToken);
+
+            // The website's cookie is removed even when the token was already invalid
+            if (RefreshTokenCookie.IsWebClient(httpContext.Request))
+            {
+                RefreshTokenCookie.Delete(httpContext.Response);
+            }
+
             return Results.NoContent();
         });
 

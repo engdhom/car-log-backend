@@ -113,3 +113,15 @@ Validation rule codes (examples): `FullNameRequired`, `FullNameLength`, `FullNam
 | 401 | `SessionExpired` | Missing, invalid or expired access token, or an invalid refresh token |
 | 429 | `TooManyRequests` | The per-IP limit of the anonymous account routes |
 | 500 | `UnexpectedError` | Anything unexpected; details are only in the server log |
+
+## Refresh token for the website: HttpOnly cookie (A4, Q-17, 21-12-2026)
+
+The website keeps the refresh token where its scripts cannot read it; the mobile app keeps the JSON body.
+
+- **Website:** sends the header `X-Client-Type: web` on `sign-in`, `refresh` and `sign-out`.
+  - `sign-in` and `refresh` set the cookie `carlog_refresh_token` (`HttpOnly; Secure; SameSite=Strict; Path=/api/accounts`, expires with the token) and return `refreshToken: null` in the body. `refreshTokenExpiresAt` is still returned.
+  - `refresh` and `sign-out` need no body; the token is read from the cookie. `sign-out` also deletes the cookie.
+  - The access token stays in memory only, never in `localStorage`. After a page reload, call `refresh` to get a new one.
+  - Without a cookie, `refresh` returns `400 ValidationFailed` (`refreshToken: RefreshTokenRequired`); an invalid cookie gives `401 SessionExpired`. Both mean "signed out".
+  - The website calls the API from the same origin (the Vite proxy in development, nginx in production), so no CORS is needed.
+- **Mobile:** no header. The token comes in the body and is sent in the body, as before.
