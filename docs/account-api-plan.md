@@ -13,16 +13,16 @@ All routes are under `/api`. Bodies are JSON. Protected routes need `Authorizati
 
 | # | Method and route | Auth | FR | Body in | 200 body out |
 |---|---|---|---|---|---|
-| 1 | `POST /api/accounts/register` | — | FR-1 | `fullName, email, password, confirmPassword, hasAcceptedLegalDocuments` | `email, resendAvailableInSeconds, isCodeSent` |
+| 1 | `POST /api/accounts/register` | — | FR-1 | `fullName, email, password, confirmPassword, hasAcceptedLegalDocuments` | `email, codeDeliveryStatus, resendAvailableInSeconds` |
 | 2 | `POST /api/accounts/email-confirmation/confirm` | — | FR-2 | `email, code` | — (204) |
-| 3 | `POST /api/accounts/email-confirmation/resend` | — | FR-2 | `email` | `resendAvailableInSeconds` |
+| 3 | `POST /api/accounts/email-confirmation/resend` | — | FR-2 | `email` | `codeDeliveryStatus, resendAvailableInSeconds` |
 | 4 | `POST /api/accounts/sign-in` | — | FR-3 | `email, password` | `accessToken, accessTokenExpiresAt, refreshToken, refreshTokenExpiresAt` |
 | 5 | `POST /api/accounts/refresh` | — | FR-3 (D-8) | `refreshToken` | same as 4 (new pair, old refresh token revoked) |
 | 6 | `POST /api/accounts/sign-out` | Bearer | FR-4 | `refreshToken` | — (204) |
-| 7 | `GET /api/accounts/profile` | Bearer | FR-5 | — | `fullName, email, country, region, city, phoneNumber, gender, completedOptionalCount` |
+| 7 | `GET /api/accounts/profile` | Bearer | FR-5 | — | `fullName, email, country, region, city, phoneNumber, gender, completedOptionalCount, totalOptionalCount` |
 | 8 | `PUT /api/accounts/profile` | Bearer | FR-6 | `fullName, countryId?, regionId?, cityId?, phoneNumber?, gender?` | same as 7 |
 | 9 | `POST /api/accounts/password-reset/request` | — | FR-7 step 1 | `email` | — (202, always the same, D-18) |
-| 10 | `POST /api/accounts/password-reset/resend` | — | FR-7 step 2 | `email` | `resendAvailableInSeconds` (here the limits are shown) |
+| 10 | `POST /api/accounts/password-reset/resend` | — | FR-7 step 2 | `email` | `codeDeliveryStatus, resendAvailableInSeconds` (here the limits are shown) |
 | 11 | `POST /api/accounts/password-reset/confirm` | — | FR-7 step 2 | `email, code, newPassword, confirmNewPassword` | — (204) |
 | 12 | `GET /api/locations/countries` | — | FR-6 | — | `[{ id, nameAr, nameEn, hasRegions }]`, Saudi Arabia first then Arabic order |
 | 13 | `GET /api/locations/countries/{countryId}/regions` | — | FR-6 | — | `[{ id, nameAr, nameEn }]` |
@@ -82,3 +82,12 @@ Validation rule codes (examples): `FullNameRequired`, `FullNameLength`, `FullNam
 1. Now (no tables): DTOs, validators, error contract, email sender, password hasher, JWT and rate-limit setup, empty endpoints.
 2. After the DB Administrator delivers: entities, configurations, audit interceptor and soft-delete filter, repositories, migration (reviewed by DB Administrator), use cases.
 3. Live run against Mailpit, then hand-over to Team Leader and Quality Assurance per feature.
+
+## Response details added during implementation
+
+- `codeDeliveryStatus` is one of `Sent`, `SendFailed`, `PreviousCodeStillValid` (120-second cooldown, the previous code still works) or `HourlyLimitReached`. `resendAvailableInSeconds` is the wait before "Resend". The same two values come with `403 EmailNotConfirmed` on sign-in.
+- Profile `country`, `region` and `city` are `{ id, nameAr, nameEn }` or `null`. `totalOptionalCount` is 5, or 3 when the chosen country has no regions (D-36).
+- Enums travel as names (`"Male"`, `"Female"`); numbers are refused.
+- A body that is not valid JSON gives `400` with code `InvalidRequestBody`.
+- Validation rule codes per field (first failing rule only): `FullNameRequired`, `FullNameLength`, `FullNameLetters`; `EmailRequired`, `EmailFormat`; `PasswordRequired`, `PasswordLength`, `PasswordForbiddenCharacter`, `PasswordLetterAndDigit`, `PasswordEqualsEmail`; `PasswordsDoNotMatch`; `LegalDocumentsNotAccepted`; `CodeRequired`, `CodeFormat`; `PhoneNumberInvalid`; `GenderInvalid`; `RefreshTokenRequired`.
+- The phone number is sent with its country code. For `+966` the server also accepts a leading `0` or a repeated `966` after the code, Arabic digits, spaces and hyphens, and stores `+9665XXXXXXXX`.

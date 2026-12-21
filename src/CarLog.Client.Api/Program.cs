@@ -10,9 +10,10 @@ builder.AddSerilogLogging();
 
 // Layers
 builder.Services
-    .AddApplication()
+    .AddApplication(builder.Configuration)
     .AddInfrastructure(builder.Configuration)
     .AddGlobalExceptionHandling()
+    .AddJsonDefaults()
     .AddHealthEndpoint()
     .AddCurrentUser()
     .AddJwtAuthentication(builder.Configuration)

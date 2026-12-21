@@ -18,6 +18,9 @@ internal sealed class GlobalExceptionHandler(
     /// <summary>Code returned for failed input validation.</summary>
     internal const string ValidationFailedCode = "ValidationFailed";
 
+    /// <summary>Code returned when the body or a route value cannot be read.</summary>
+    internal const string InvalidRequestBodyCode = "InvalidRequestBody";
+
     /// <summary>Code returned for any error that is not expected.</summary>
     internal const string UnexpectedErrorCode = "UnexpectedError";
 
@@ -32,6 +35,7 @@ internal sealed class GlobalExceptionHandler(
         {
             ValidationException validationException => CreateValidationProblem(validationException),
             AppException appException => CreateBusinessProblem(appException),
+            BadHttpRequestException badRequestException => CreateBadRequestProblem(badRequestException),
             _ => CreateUnexpectedProblem(exception)
         };
 
@@ -81,6 +85,19 @@ internal sealed class GlobalExceptionHandler(
         {
             problemDetails.Extensions[detail.Key] = detail.Value;
         }
+
+        return problemDetails;
+    }
+
+    /// <summary>400 for a body that is not valid JSON or does not fit the expected shape.</summary>
+    private static ProblemDetails CreateBadRequestProblem(BadHttpRequestException badRequestException)
+    {
+        var problemDetails = new ProblemDetails
+        {
+            Status = badRequestException.StatusCode,
+            Title = "The request could not be read."
+        };
+        problemDetails.Extensions["code"] = InvalidRequestBodyCode;
 
         return problemDetails;
     }

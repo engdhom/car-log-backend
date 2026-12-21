@@ -1,4 +1,5 @@
 using CarLog.Api.Shared.Extensions;
+using CarLog.Client.Api.Endpoints;
 
 namespace CarLog.Client.Api.Extensions;
 
@@ -14,6 +15,9 @@ public static class EndpointExtensions
         app.MapHealthEndpoint();
 
         // One line per area
+        app.MapAccountEndpoints();
+        app.MapLocationEndpoints();
+        app.MapLegalDocumentEndpoints();
 
         return app;
     }

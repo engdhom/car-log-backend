@@ -1,5 +1,11 @@
 using CarLog.Application.Abstractions;
+using CarLog.Application.Features.Client.Accounts.Common.OneTimeCodeSender;
+using CarLog.Application.Features.Client.Accounts.Common.OneTimeCodeVerifier;
+using CarLog.Application.Features.Client.Accounts.Common.ProfileReader;
+using CarLog.Application.Features.Client.Accounts.Common.SessionIssuer;
+using CarLog.Application.Features.Client.Accounts.Common;
 using FluentValidation;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace CarLog.Application;
@@ -9,8 +15,8 @@ namespace CarLog.Application;
 /// </summary>
 public static class DependencyInjection
 {
-    /// <summary>Adds all use cases and validators from this assembly.</summary>
-    public static IServiceCollection AddApplication(this IServiceCollection services)
+    /// <summary>Adds all use cases, validators and shared feature services from this assembly.</summary>
+    public static IServiceCollection AddApplication(this IServiceCollection services, IConfiguration configuration)
     {
         var assembly = typeof(DependencyInjection).Assembly;
 
@@ -31,6 +37,18 @@ public static class DependencyInjection
 
         // Register all FluentValidation validators
         services.AddValidatorsFromAssembly(assembly, includeInternalTypes: true);
+
+        // Services shared by the account use cases
+        services.AddScoped<IOneTimeCodeSender, OneTimeCodeSender>();
+        services.AddScoped<IOneTimeCodeVerifier, OneTimeCodeVerifier>();
+        services.AddScoped<ISessionIssuer, SessionIssuer>();
+        services.AddScoped<IProfileReader, ProfileReader>();
+
+        // Support contact, required for the password change notice (D-24)
+        services.AddOptions<SupportOptions>()
+            .Bind(configuration.GetSection(SupportOptions.SectionName))
+            .Validate(options => options.Email.Contains('@'), "Support:Email must be an email address.")
+            .ValidateOnStart();
 
         return services;
     }
