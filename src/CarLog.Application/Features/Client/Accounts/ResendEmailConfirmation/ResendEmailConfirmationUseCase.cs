@@ -6,6 +6,7 @@ using CarLog.Application.Features.Client.Accounts.Common;
 using CarLog.Application.Features.Client.Accounts.ResendEmailConfirmation.Dto;
 using CarLog.Domain.Enums;
 using FluentValidation;
+using Microsoft.Extensions.Options;
 
 namespace CarLog.Application.Features.Client.Accounts.ResendEmailConfirmation;
 
@@ -15,7 +16,8 @@ namespace CarLog.Application.Features.Client.Accounts.ResendEmailConfirmation;
 internal sealed class ResendEmailConfirmationUseCase(
     IUserRepository users,
     IOneTimeCodeSender oneTimeCodeSender,
-    IValidator<ResendEmailConfirmationInDto> validator) : IResendEmailConfirmationUseCase
+    IValidator<ResendEmailConfirmationInDto> validator,
+    IOptions<AccountOptions> accountOptions) : IResendEmailConfirmationUseCase
 {
     /// <inheritdoc />
     public async Task<ResendEmailConfirmationOutDto> ExecuteAsync(
@@ -30,7 +32,7 @@ internal sealed class ResendEmailConfirmationUseCase(
         var user = await users.GetByEmailAsync(normalized.Email, cancellationToken);
         if (user is null)
         {
-            return new ResendEmailConfirmationOutDto(CodeDeliveryStatus.Sent, (int)AccountRules.CodeResendCooldown.TotalSeconds);
+            return new ResendEmailConfirmationOutDto(CodeDeliveryStatus.Sent, (int)accountOptions.Value.CodeResendCooldown.TotalSeconds);
         }
 
         // Nothing to confirm

@@ -44,6 +44,16 @@ public static class DependencyInjection
         services.AddScoped<ISessionIssuer, SessionIssuer>();
         services.AddScoped<IProfileReader, ProfileReader>();
 
+        // Account durations; the defaults are the analyst decisions (Q-14)
+        services.AddOptions<AccountOptions>()
+            .Bind(configuration.GetSection(AccountOptions.SectionName))
+            .Validate(options => options.CodeLifetime > TimeSpan.Zero
+                && options.CodeResendCooldown > TimeSpan.Zero
+                && options.CodeLimitWindow > TimeSpan.Zero
+                && options.RefreshTokenLifetime > TimeSpan.Zero
+                && options.SignInLockWindow > TimeSpan.Zero, "Account durations must be positive.")
+            .ValidateOnStart();
+
         // Support contact, required for the password change notice (D-24)
         services.AddOptions<SupportOptions>()
             .Bind(configuration.GetSection(SupportOptions.SectionName))

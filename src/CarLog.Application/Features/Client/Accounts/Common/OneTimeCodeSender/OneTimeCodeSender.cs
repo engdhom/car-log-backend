@@ -6,6 +6,7 @@ using CarLog.Application.Features.Client.Accounts.Common;
 using CarLog.Domain.Entities;
 using CarLog.Domain.Enums;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace CarLog.Application.Features.Client.Accounts.Common.OneTimeCodeSender;
 
@@ -18,6 +19,7 @@ internal sealed class OneTimeCodeSender(
     ISecretGenerator secretGenerator,
     ISecretHasher secretHasher,
     IEmailSender emailSender,
+    IOptions<AccountOptions> accountOptions,
     TimeProvider timeProvider,
     ILogger<OneTimeCodeSender> logger) : IOneTimeCodeSender
 {
@@ -25,23 +27,24 @@ internal sealed class OneTimeCodeSender(
     public async Task<CodeIssueResult> IssueAsync(User user, OneTimeCodePurpose purpose, CancellationToken cancellationToken = default)
     {
         var now = timeProvider.GetUtcNow().UtcDateTime;
+        var options = accountOptions.Value;
 
         // Cooldown: the newest code, sent or not, blocks a new one for 120 seconds (D-1, D-25)
         var latest = await oneTimeCodes.GetLatestAsync(user.Id, purpose, cancellationToken);
-        if (latest is not null && now - latest.CreatedAt < AccountRules.CodeResendCooldown)
+        if (latest is not null && now - latest.CreatedAt < options.CodeResendCooldown)
         {
             return new CodeIssueResult(
                 CodeDeliveryStatus.PreviousCodeStillValid,
-                SecondsUntil(latest.CreatedAt + AccountRules.CodeResendCooldown, now));
+                SecondsUntil(latest.CreatedAt + options.CodeResendCooldown, now));
         }
 
         // Hourly limit: at most 5 codes in the last hour, from every source (D-34)
-        var recentTimes = await oneTimeCodes.GetCreatedTimesSinceAsync(user.Id, purpose, now - AccountRules.CodeLimitWindow, cancellationToken);
+        var recentTimes = await oneTimeCodes.GetCreatedTimesSinceAsync(user.Id, purpose, now - options.CodeLimitWindow, cancellationToken);
         if (recentTimes.Count >= AccountRules.MaxCodesPerWindow)
         {
             return new CodeIssueResult(
                 CodeDeliveryStatus.HourlyLimitReached,
-                SecondsUntil(recentTimes[0] + AccountRules.CodeLimitWindow, now));
+                SecondsUntil(recentTimes[0] + options.CodeLimitWindow, now));
         }
 
         // Cancel the previous active code first, so the one-active-code index is never broken
@@ -53,15 +56,15 @@ internal sealed class OneTimeCodeSender(
 
         // Create the new code; only its hash is stored
         var code = secretGenerator.GenerateOneTimeCode();
-        var oneTimeCode = OneTimeCode.Issue(user.Id, purpose, secretHasher.Hash(code), now + AccountRules.CodeLifetime);
+        var oneTimeCode = OneTimeCode.Issue(user.Id, purpose, secretHasher.Hash(code), now + options.CodeLifetime);
         await oneTimeCodes.AddAsync(oneTimeCode, cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
         // Send the email; a failure keeps the code and is reported, not thrown (FR-1)
-        var cooldownSeconds = (int)AccountRules.CodeResendCooldown.TotalSeconds;
+        var cooldownSeconds = (int)options.CodeResendCooldown.TotalSeconds;
         try
         {
-            await emailSender.SendAsync(user.Email, AccountEmails.CodeSubject(purpose), AccountEmails.CodeBody(purpose, code), cancellationToken);
+            await emailSender.SendAsync(user.Email, AccountEmails.CodeSubject(purpose), AccountEmails.CodeBody(purpose, code, options.CodeLifetime), cancellationToken);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {

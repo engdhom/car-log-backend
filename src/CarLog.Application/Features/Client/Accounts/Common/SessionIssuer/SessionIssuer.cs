@@ -2,6 +2,7 @@ using CarLog.Application.Abstractions.Persistence;
 using CarLog.Application.Abstractions.Security;
 using CarLog.Application.Features.Client.Accounts.Common;
 using CarLog.Domain.Entities;
+using Microsoft.Extensions.Options;
 
 namespace CarLog.Application.Features.Client.Accounts.Common.SessionIssuer;
 
@@ -13,6 +14,7 @@ internal sealed class SessionIssuer(
     IAccessTokenIssuer accessTokenIssuer,
     ISecretGenerator secretGenerator,
     ISecretHasher secretHasher,
+    IOptions<AccountOptions> accountOptions,
     TimeProvider timeProvider) : ISessionIssuer
 {
     /// <inheritdoc />
@@ -22,7 +24,7 @@ internal sealed class SessionIssuer(
 
         // Refresh token: random value returned once, only its hash stored
         var refreshTokenValue = secretGenerator.GenerateRefreshToken();
-        var refreshTokenExpiresAt = now + AccountRules.RefreshTokenLifetime;
+        var refreshTokenExpiresAt = now + accountOptions.Value.RefreshTokenLifetime;
         var refreshToken = RefreshToken.Create(userId, familyId, secretHasher.Hash(refreshTokenValue), refreshTokenExpiresAt);
         await refreshTokens.AddAsync(refreshToken, cancellationToken);
 

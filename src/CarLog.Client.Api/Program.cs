@@ -17,11 +17,13 @@ builder.Services
     .AddHealthEndpoint()
     .AddCurrentUser()
     .AddJwtAuthentication(builder.Configuration)
-    .AddAccountRateLimiting();
+    .AddTrustedForwardedHeaders(builder.Configuration)
+    .AddAccountRateLimiting(builder.Configuration);
 
 var app = builder.Build();
 
-// Pipeline + routes
+// Pipeline + routes; forwarded headers first so the limiter and the logs see the real address
+app.UseForwardedHeaders();
 app.UseGlobalExceptionHandling();
 app.UseRequestLogging();
 app.UseAuthentication();

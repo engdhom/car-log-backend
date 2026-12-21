@@ -22,9 +22,10 @@ internal sealed class SignOutUseCase(
         // Validate
         await validator.ValidateAndThrowAsync(input, cancellationToken);
 
-        // Unknown token, or another user's token: nothing to end, and no error (FR-4)
+        // Unknown token: nothing to end, and no error (FR-4). No access token is needed, so an expired one
+        // never leaves the refresh token alive (Q-13)
         var token = await refreshTokens.GetByHashAsync(secretHasher.Hash(input.RefreshToken), cancellationToken);
-        if (token is null || token.UserId != input.UserId)
+        if (token is null)
         {
             return new SignOutOutDto();
         }

@@ -18,7 +18,7 @@ All routes are under `/api`. Bodies are JSON. Protected routes need `Authorizati
 | 3 | `POST /api/accounts/email-confirmation/resend` | — | FR-2 | `email` | `codeDeliveryStatus, resendAvailableInSeconds` |
 | 4 | `POST /api/accounts/sign-in` | — | FR-3 | `email, password` | `accessToken, accessTokenExpiresAt, refreshToken, refreshTokenExpiresAt` |
 | 5 | `POST /api/accounts/refresh` | — | FR-3 (D-8) | `refreshToken` | same as 4 (new pair, old refresh token revoked) |
-| 6 | `POST /api/accounts/sign-out` | Bearer | FR-4 | `refreshToken` | — (204) |
+| 6 | `POST /api/accounts/sign-out` | — (the refresh token is the proof, Q-13) | FR-4 | `refreshToken` | — (204) |
 | 7 | `GET /api/accounts/profile` | Bearer | FR-5 | — | `fullName, email, country, region, city, phoneNumber, gender, completedOptionalCount, totalOptionalCount` |
 | 8 | `PUT /api/accounts/profile` | Bearer | FR-6 | `fullName, countryId?, regionId?, cityId?, phoneNumber?, gender?` | same as 7 |
 | 9 | `POST /api/accounts/password-reset/request` | — | FR-7 step 1 | `email` | — (202, always the same, D-18) |
@@ -91,3 +91,25 @@ Validation rule codes (examples): `FullNameRequired`, `FullNameLength`, `FullNam
 - A body that is not valid JSON gives `400` with code `InvalidRequestBody`.
 - Validation rule codes per field (first failing rule only): `FullNameRequired`, `FullNameLength`, `FullNameLetters`; `EmailRequired`, `EmailFormat`; `PasswordRequired`, `PasswordLength`, `PasswordForbiddenCharacter`, `PasswordLetterAndDigit`, `PasswordEqualsEmail`; `PasswordsDoNotMatch`; `LegalDocumentsNotAccepted`; `CodeRequired`, `CodeFormat`; `PhoneNumberInvalid`; `GenderInvalid`; `RefreshTokenRequired`.
 - The phone number is sent with its country code. For `+966` the server also accepts a leading `0` or a repeated `966` after the code, Arabic digits, spaces and hyphens, and stores `+9665XXXXXXXX`.
+
+## Answers to the QA contract questions (21-12-2026)
+
+- **Q-7:** a code in the wrong shape (`CodeFormat`) fails validation before the code is checked, so it is not a wrong attempt.
+- **Q-9:** the fifth wrong attempt itself returns `CodeAttemptsExceeded`; `CodeIncorrect` comes with `attemptsLeft` 4 to 1 only.
+- **Q-10:** `register` (200) and `sign-in` (`403 EmailNotConfirmed`) carry `codeDeliveryStatus: "HourlyLimitReached"` and `resendAvailableInSeconds`, the seconds until the oldest code of the hour leaves the window. Minutes shown = seconds / 60 rounded up.
+- **Q-11:** unknown email: `email-confirmation/confirm` → `400 CodeExpired` (the same as a registered email with no valid code); `email-confirmation/resend` and `password-reset/resend` → `200 { codeDeliveryStatus: "Sent", resendAvailableInSeconds: 120 }`, the same as a first send. Known limit: a second resend within 120 seconds gives `429` only for a registered email. This is accepted because registration already reveals a confirmed email (`409 EmailAlreadyRegistered`, FR-1).
+- **Q-13:** `sign-out` needs no access token; the refresh token in the body is the proof, so it works after the access token expires. An unknown token still returns 204.
+- **Q-14:** durations are configuration in the `Account` section (`CodeLifetime`, `CodeResendCooldown`, `CodeLimitWindow`, `RefreshTokenLifetime`, `SignInLockWindow`, as `hh:mm:ss`), and the access token in `Jwt:AccessTokenLifetimeMinutes`. Example: `Account__CodeResendCooldown=00:00:05 dotnet run`. The committed values are the decisions.
+- **Q-18:** the profile has `totalOptionalCount` (5, or 3 when the chosen country has no regions).
+- **Q-23:** each field returns only its first failing rule code, in the D-43 order. `confirmPassword` is compared after NFC. A lone surrogate half in a JSON string is refused by the JSON reader → `400 InvalidRequestBody`; never 500.
+- **Q-24:** the per-IP limit is configuration in `RateLimiting` (`PermitLimit` 30, `Window` 00:01:00). Behind nginx the address comes from `X-Forwarded-For`, trusted only from loopback and from `ForwardedHeaders:KnownProxies`. The 429 code is `TooManyRequests`.
+
+## Error codes not tied to one feature
+
+| Status | Code | When |
+|---|---|---|
+| 400 | `ValidationFailed` | One or more fields failed; `errors` holds one rule code per field |
+| 400 | `InvalidRequestBody` | The body is not valid JSON or does not fit the shape |
+| 401 | `SessionExpired` | Missing, invalid or expired access token, or an invalid refresh token |
+| 429 | `TooManyRequests` | The per-IP limit of the anonymous account routes |
+| 500 | `UnexpectedError` | Anything unexpected; details are only in the server log |

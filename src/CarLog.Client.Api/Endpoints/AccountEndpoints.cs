@@ -54,6 +54,13 @@ internal static class AccountEndpoints
         anonymous.MapPost("/refresh", async (RefreshSessionInDto input, IRefreshSessionUseCase useCase, CancellationToken cancellationToken) =>
             Results.Ok(await useCase.ExecuteAsync(input, cancellationToken)));
 
+        // The refresh token is the proof, so sign-out works after the access token expires (Q-13)
+        anonymous.MapPost("/sign-out", async (SignOutInDto input, ISignOutUseCase useCase, CancellationToken cancellationToken) =>
+        {
+            await useCase.ExecuteAsync(input, cancellationToken);
+            return Results.NoContent();
+        });
+
         anonymous.MapPost("/password-reset/request", async (RequestPasswordResetInDto input, IRequestPasswordResetUseCase useCase, CancellationToken cancellationToken) =>
         {
             await useCase.ExecuteAsync(input, cancellationToken);
@@ -71,12 +78,6 @@ internal static class AccountEndpoints
 
         // Protected routes; the user id always comes from the access token, never from the body
         var signedIn = routes.MapGroup("/api/accounts").RequireAuthorization();
-
-        signedIn.MapPost("/sign-out", async (SignOutInDto input, ICurrentUser currentUser, ISignOutUseCase useCase, CancellationToken cancellationToken) =>
-        {
-            await useCase.ExecuteAsync(input with { UserId = currentUser.RequireUserId() }, cancellationToken);
-            return Results.NoContent();
-        });
 
         signedIn.MapGet("/profile", async (ICurrentUser currentUser, IGetProfileUseCase useCase, CancellationToken cancellationToken) =>
             Results.Ok(await useCase.ExecuteAsync(new GetProfileInDto(currentUser.RequireUserId()), cancellationToken)));

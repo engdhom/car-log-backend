@@ -15,9 +15,9 @@ internal static class AccountEmails
     };
 
     /// <summary>Body of the code email: the code, its validity and the ignore sentence (FR-2, FR-7).</summary>
-    public static string CodeBody(OneTimeCodePurpose purpose, string code)
+    public static string CodeBody(OneTimeCodePurpose purpose, string code, TimeSpan lifetime)
     {
-        var minutes = (int)AccountRules.CodeLifetime.TotalMinutes;
+        var minutes = (int)Math.Ceiling(lifetime.TotalMinutes);
 
         return purpose switch
         {

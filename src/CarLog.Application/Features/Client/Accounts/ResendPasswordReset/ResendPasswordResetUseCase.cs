@@ -5,6 +5,7 @@ using CarLog.Application.Features.Client.Accounts.Common;
 using CarLog.Application.Features.Client.Accounts.ResendPasswordReset.Dto;
 using CarLog.Domain.Enums;
 using FluentValidation;
+using Microsoft.Extensions.Options;
 
 namespace CarLog.Application.Features.Client.Accounts.ResendPasswordReset;
 
@@ -14,7 +15,8 @@ namespace CarLog.Application.Features.Client.Accounts.ResendPasswordReset;
 internal sealed class ResendPasswordResetUseCase(
     IUserRepository users,
     IOneTimeCodeSender oneTimeCodeSender,
-    IValidator<ResendPasswordResetInDto> validator) : IResendPasswordResetUseCase
+    IValidator<ResendPasswordResetInDto> validator,
+    IOptions<AccountOptions> accountOptions) : IResendPasswordResetUseCase
 {
     /// <inheritdoc />
     public async Task<ResendPasswordResetOutDto> ExecuteAsync(ResendPasswordResetInDto input, CancellationToken cancellationToken = default)
@@ -27,7 +29,7 @@ internal sealed class ResendPasswordResetUseCase(
         var user = await users.GetByEmailAsync(normalized.Email, cancellationToken);
         if (user is null)
         {
-            return new ResendPasswordResetOutDto(CodeDeliveryStatus.Sent, (int)AccountRules.CodeResendCooldown.TotalSeconds);
+            return new ResendPasswordResetOutDto(CodeDeliveryStatus.Sent, (int)accountOptions.Value.CodeResendCooldown.TotalSeconds);
         }
 
         // Issue the code; only here the limits are shown to the user (FR-7)

@@ -8,6 +8,7 @@ using CarLog.Application.Features.Client.Accounts.SignIn.Dto;
 using CarLog.Domain.Entities;
 using CarLog.Domain.Enums;
 using FluentValidation;
+using Microsoft.Extensions.Options;
 
 namespace CarLog.Application.Features.Client.Accounts.SignIn;
 
@@ -22,6 +23,7 @@ internal sealed class SignInUseCase(
     IOneTimeCodeSender oneTimeCodeSender,
     ISessionIssuer sessionIssuer,
     IValidator<SignInInDto> validator,
+    IOptions<AccountOptions> accountOptions,
     TimeProvider timeProvider) : ISignInUseCase
 {
     /// <inheritdoc />
@@ -93,8 +95,9 @@ internal sealed class SignInUseCase(
         // Newest first, so the first is the newest and the last is the oldest of the five
         var newest = latestTimes[0];
         var oldest = latestTimes[^1];
-        var lockEndsAt = newest + AccountRules.SignInLockWindow;
-        if (newest - oldest <= AccountRules.SignInLockWindow && now < lockEndsAt)
+        var lockWindow = accountOptions.Value.SignInLockWindow;
+        var lockEndsAt = newest + lockWindow;
+        if (newest - oldest <= lockWindow && now < lockEndsAt)
         {
             throw new AppException(
                 AccountErrorCodes.SignInLocked,

@@ -40,9 +40,37 @@ internal static partial class InputNormalizer
     public static string NormalizeFullName(string? fullName) =>
         RepeatedWhitespace().Replace((fullName ?? string.Empty).Replace(Tatweel.ToString(), string.Empty), " ").Trim();
 
-    /// <summary>Converts the password to Unicode NFC and nothing else (D-41).</summary>
-    public static string NormalizePassword(string? password) =>
-        (password ?? string.Empty).Normalize(NormalizationForm.FormC);
+    /// <summary>
+    /// Converts the password to Unicode NFC and nothing else (D-41). A lone surrogate half cannot be
+    /// normalised, so the value is returned as it is and the validator rejects it (D-44).
+    /// </summary>
+    public static string NormalizePassword(string? password)
+    {
+        var value = password ?? string.Empty;
+
+        return HasLoneSurrogate(value) ? value : value.Normalize(NormalizationForm.FormC);
+    }
+
+    /// <summary>True when a surrogate half is not part of a valid UTF-16 pair.</summary>
+    private static bool HasLoneSurrogate(string value)
+    {
+        for (var index = 0; index < value.Length; index++)
+        {
+            // A valid pair is a high half followed by a low half; skip both
+            if (char.IsHighSurrogate(value[index]) && index + 1 < value.Length && char.IsLowSurrogate(value[index + 1]))
+            {
+                index++;
+                continue;
+            }
+
+            if (char.IsSurrogate(value[index]))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     /// <summary>Converts digits and removes spaces from a one-time code (FR-2).</summary>
     public static string NormalizeCode(string? code) =>

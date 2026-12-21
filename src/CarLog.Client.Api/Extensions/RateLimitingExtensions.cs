@@ -12,25 +12,25 @@ public static class RateLimitingExtensions
     /// <summary>Policy name used by the anonymous account routes.</summary>
     public const string AnonymousAccountPolicy = "anonymous-account";
 
-    /// <summary>Requests allowed per IP address in one window.</summary>
-    private const int PermitLimit = 30;
-
     /// <summary>Error code returned when the IP limit is reached.</summary>
     private const string TooManyRequestsCode = "TooManyRequests";
 
-    /// <summary>Registers a fixed window of 30 requests per minute per IP address.</summary>
-    public static IServiceCollection AddAccountRateLimiting(this IServiceCollection services)
+    /// <summary>Registers a fixed window per IP address; 30 requests per minute unless configured.</summary>
+    public static IServiceCollection AddAccountRateLimiting(this IServiceCollection services, IConfiguration configuration)
     {
+        // Limit and window from configuration, so test runs can raise or shorten them
+        var limits = configuration.GetSection(RateLimitingOptions.SectionName).Get<RateLimitingOptions>() ?? new RateLimitingOptions();
+
         services.AddRateLimiter(options =>
         {
-            // One counter per client IP address
+            // One counter per client IP address; behind a trusted proxy this is the forwarded address
             options.AddPolicy(AnonymousAccountPolicy, httpContext =>
                 RateLimitPartition.GetFixedWindowLimiter(
                     httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
                     _ => new FixedWindowRateLimiterOptions
                     {
-                        PermitLimit = PermitLimit,
-                        Window = TimeSpan.FromMinutes(1),
+                        PermitLimit = limits.PermitLimit,
+                        Window = limits.Window,
                         QueueLimit = 0
                     }));
 
