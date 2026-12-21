@@ -1,4 +1,4 @@
-namespace CarLog.Domain.Users;
+namespace CarLog.Domain.Enums;
 
 /// <summary>
 /// Why a one-time code was cancelled before it was used.

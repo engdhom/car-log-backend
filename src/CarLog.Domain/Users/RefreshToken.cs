@@ -1,4 +1,5 @@
 using CarLog.Domain.Common;
+using CarLog.Domain.Enums;
 
 namespace CarLog.Domain.Users;
 

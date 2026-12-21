@@ -1,4 +1,4 @@
-namespace CarLog.Domain.Users;
+namespace CarLog.Domain.Enums;
 
 /// <summary>
 /// Why a refresh token stopped being valid.

@@ -1,4 +1,4 @@
-namespace CarLog.Domain.Users;
+namespace CarLog.Domain.Enums;
 
 /// <summary>
 /// What a one-time code is for; a code of one purpose is never accepted for another (D-19).

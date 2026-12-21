@@ -1,3 +1,4 @@
+using CarLog.Domain.Enums;
 using CarLog.Domain.Locations;
 using CarLog.Domain.Users;
 using Microsoft.EntityFrameworkCore;

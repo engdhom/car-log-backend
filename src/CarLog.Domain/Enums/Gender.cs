@@ -1,4 +1,4 @@
-namespace CarLog.Domain.Users;
+namespace CarLog.Domain.Enums;
 
 /// <summary>
 /// A user's gender (D-14); no value means not specified.

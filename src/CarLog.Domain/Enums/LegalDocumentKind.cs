@@ -1,4 +1,4 @@
-namespace CarLog.Domain.Legal;
+namespace CarLog.Domain.Enums;
 
 /// <summary>
 /// The kind of a legal document (D-23).
