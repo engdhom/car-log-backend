@@ -35,7 +35,11 @@ public sealed class ProfileUseCaseTests
         locations.FindCityAsync(riyadh.Id, Arg.Any<CancellationToken>()).Returns(riyadh);
         locations.CountryHasRegionsAsync(saudiArabia.Id, Arg.Any<CancellationToken>()).Returns(true);
         locations.CountryHasRegionsAsync(egypt.Id, Arg.Any<CancellationToken>()).Returns(false);
+        locations.GetCallingCodesAsync(Arg.Any<CancellationToken>()).Returns(KnownCallingCodes);
     }
+
+    /// <summary>The calling codes the country list knows in these tests (+1, +20, +966 and +971).</summary>
+    private static readonly IReadOnlyList<string> KnownCallingCodes = ["+1", "+20", "+966", "+971"];
 
     private static TLocation Location<TLocation>(string nameAr) where TLocation : class =>
         EntityFactory.Create<TLocation>().With("NameAr", nameAr).With("NameEn", nameAr);
@@ -175,6 +179,44 @@ public sealed class ProfileUseCaseTests
         var error = await Assert.ThrowsAsync<ValidationException>(() => UpdateUseCase().ExecuteAsync(Input(phoneNumber: phoneNumber)));
 
         Assert.Contains(error.Errors, failure => failure.ErrorCode == ValidationRuleCodes.PhoneNumberInvalid);
+    }
+
+    [Theory]
+    [InlineData("+281234567890")]       // +28 is not a calling code
+    [InlineData("+9991234567")]         // +999 is not a calling code
+    [InlineData("+2101234567")]         // +21 is not known, even though +20 and +2... look close
+    public async Task A_number_with_an_unknown_calling_code_fails_with_PhoneNumberInvalid_and_is_not_saved(string phoneNumber)
+    {
+        var error = await Assert.ThrowsAsync<ValidationException>(() => UpdateUseCase().ExecuteAsync(Input(phoneNumber: phoneNumber)));
+
+        var failure = Assert.Single(error.Errors);
+        Assert.Equal(nameof(UpdateProfileInDto.PhoneNumber), failure.PropertyName);
+        Assert.Equal(ValidationRuleCodes.PhoneNumberInvalid, failure.ErrorCode);
+        await unitOfWork.DidNotReceiveWithAnyArgs().SaveChangesAsync(default);
+    }
+
+    [Fact]
+    public async Task A_Saudi_number_does_not_read_the_calling_codes()
+    {
+        await UpdateUseCase().ExecuteAsync(Input(phoneNumber: "+966512345678"));
+
+        await locations.DidNotReceiveWithAnyArgs().GetCallingCodesAsync(default);
+    }
+
+    [Fact]
+    public async Task No_number_does_not_read_the_calling_codes()
+    {
+        await UpdateUseCase().ExecuteAsync(Input(phoneNumber: null));
+
+        await locations.DidNotReceiveWithAnyArgs().GetCallingCodesAsync(default);
+    }
+
+    [Fact]
+    public async Task A_known_non_Saudi_code_reads_the_calling_codes_once()
+    {
+        await UpdateUseCase().ExecuteAsync(Input(phoneNumber: "+971501234567"));
+
+        await locations.ReceivedWithAnyArgs(1).GetCallingCodesAsync(default);
     }
 
     [Fact]
