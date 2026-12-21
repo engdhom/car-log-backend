@@ -16,7 +16,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <InternalsVisibleTo Include="CarLog.Api.Shared.Tests" />
+    <InternalsVisibleTo Include="CarLog.Client.Api.Tests" />
+    <InternalsVisibleTo Include="CarLog.Admin.Api.Tests" />
     <InternalsVisibleTo Include="DynamicProxyGenAssembly2" />
   </ItemGroup>
 
