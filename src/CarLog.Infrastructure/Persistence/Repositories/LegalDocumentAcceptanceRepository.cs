@@ -1,5 +1,5 @@
 using CarLog.Application.Abstractions.Persistence;
-using CarLog.Domain.Legal;
+using CarLog.Domain.Entities;
 
 namespace CarLog.Infrastructure.Persistence.Repositories;
 

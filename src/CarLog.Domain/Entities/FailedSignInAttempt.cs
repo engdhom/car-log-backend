@@ -1,6 +1,6 @@
 using CarLog.Domain.Common;
 
-namespace CarLog.Domain.Users;
+namespace CarLog.Domain.Entities;
 
 /// <summary>
 /// A failed sign-in for an email, registered or not, used for the temporary lock (D-7, D-35).

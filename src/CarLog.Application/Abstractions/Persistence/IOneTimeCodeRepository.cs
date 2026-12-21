@@ -1,5 +1,5 @@
+using CarLog.Domain.Entities;
 using CarLog.Domain.Enums;
-using CarLog.Domain.Users;
 
 namespace CarLog.Application.Abstractions.Persistence;
 

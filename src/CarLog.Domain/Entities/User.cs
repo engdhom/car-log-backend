@@ -1,7 +1,7 @@
 using CarLog.Domain.Common;
 using CarLog.Domain.Enums;
 
-namespace CarLog.Domain.Users;
+namespace CarLog.Domain.Entities;
 
 /// <summary>
 /// An individual user who signs in with an email and a password after confirming the email.

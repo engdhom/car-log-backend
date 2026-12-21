@@ -23,7 +23,7 @@ namespace CarLog.Infrastructure.Persistence.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
-            modelBuilder.Entity("CarLog.Domain.Legal.LegalDocument", b =>
+            modelBuilder.Entity("CarLog.Domain.Entities.LegalDocument", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -100,7 +100,7 @@ namespace CarLog.Infrastructure.Persistence.Migrations
                         });
                 });
 
-            modelBuilder.Entity("CarLog.Domain.Legal.LegalDocumentAcceptance", b =>
+            modelBuilder.Entity("CarLog.Domain.Entities.LegalDocumentAcceptance", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -153,7 +153,7 @@ namespace CarLog.Infrastructure.Persistence.Migrations
                     b.ToTable("LegalDocumentAcceptances", "legal");
                 });
 
-            modelBuilder.Entity("CarLog.Domain.Locations.City", b =>
+            modelBuilder.Entity("CarLog.Domain.Entities.City", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -223,7 +223,7 @@ namespace CarLog.Infrastructure.Persistence.Migrations
                         });
                 });
 
-            modelBuilder.Entity("CarLog.Domain.Locations.Country", b =>
+            modelBuilder.Entity("CarLog.Domain.Entities.Country", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -304,7 +304,7 @@ namespace CarLog.Infrastructure.Persistence.Migrations
                         });
                 });
 
-            modelBuilder.Entity("CarLog.Domain.Locations.Region", b =>
+            modelBuilder.Entity("CarLog.Domain.Entities.Region", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -374,7 +374,7 @@ namespace CarLog.Infrastructure.Persistence.Migrations
                         });
                 });
 
-            modelBuilder.Entity("CarLog.Domain.Users.FailedSignInAttempt", b =>
+            modelBuilder.Entity("CarLog.Domain.Entities.FailedSignInAttempt", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -432,7 +432,7 @@ namespace CarLog.Infrastructure.Persistence.Migrations
                         });
                 });
 
-            modelBuilder.Entity("CarLog.Domain.Users.OneTimeCode", b =>
+            modelBuilder.Entity("CarLog.Domain.Entities.OneTimeCode", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -553,7 +553,7 @@ namespace CarLog.Infrastructure.Persistence.Migrations
                         });
                 });
 
-            modelBuilder.Entity("CarLog.Domain.Users.RefreshToken", b =>
+            modelBuilder.Entity("CarLog.Domain.Entities.RefreshToken", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -663,7 +663,7 @@ namespace CarLog.Infrastructure.Persistence.Migrations
                         });
                 });
 
-            modelBuilder.Entity("CarLog.Domain.Users.User", b =>
+            modelBuilder.Entity("CarLog.Domain.Entities.User", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -776,75 +776,75 @@ namespace CarLog.Infrastructure.Persistence.Migrations
                         });
                 });
 
-            modelBuilder.Entity("CarLog.Domain.Legal.LegalDocumentAcceptance", b =>
+            modelBuilder.Entity("CarLog.Domain.Entities.LegalDocumentAcceptance", b =>
                 {
-                    b.HasOne("CarLog.Domain.Legal.LegalDocument", null)
+                    b.HasOne("CarLog.Domain.Entities.LegalDocument", null)
                         .WithMany()
                         .HasForeignKey("LegalDocumentId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("CarLog.Domain.Users.User", null)
+                    b.HasOne("CarLog.Domain.Entities.User", null)
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("CarLog.Domain.Locations.City", b =>
+            modelBuilder.Entity("CarLog.Domain.Entities.City", b =>
                 {
-                    b.HasOne("CarLog.Domain.Locations.Region", null)
+                    b.HasOne("CarLog.Domain.Entities.Region", null)
                         .WithMany()
                         .HasForeignKey("RegionId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("CarLog.Domain.Locations.Region", b =>
+            modelBuilder.Entity("CarLog.Domain.Entities.Region", b =>
                 {
-                    b.HasOne("CarLog.Domain.Locations.Country", null)
+                    b.HasOne("CarLog.Domain.Entities.Country", null)
                         .WithMany()
                         .HasForeignKey("CountryId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("CarLog.Domain.Users.OneTimeCode", b =>
+            modelBuilder.Entity("CarLog.Domain.Entities.OneTimeCode", b =>
                 {
-                    b.HasOne("CarLog.Domain.Users.User", null)
+                    b.HasOne("CarLog.Domain.Entities.User", null)
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("CarLog.Domain.Users.RefreshToken", b =>
+            modelBuilder.Entity("CarLog.Domain.Entities.RefreshToken", b =>
                 {
-                    b.HasOne("CarLog.Domain.Users.RefreshToken", null)
+                    b.HasOne("CarLog.Domain.Entities.RefreshToken", null)
                         .WithOne()
-                        .HasForeignKey("CarLog.Domain.Users.RefreshToken", "ReplacedByTokenId")
+                        .HasForeignKey("CarLog.Domain.Entities.RefreshToken", "ReplacedByTokenId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("CarLog.Domain.Users.User", null)
+                    b.HasOne("CarLog.Domain.Entities.User", null)
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("CarLog.Domain.Users.User", b =>
+            modelBuilder.Entity("CarLog.Domain.Entities.User", b =>
                 {
-                    b.HasOne("CarLog.Domain.Locations.City", null)
+                    b.HasOne("CarLog.Domain.Entities.City", null)
                         .WithMany()
                         .HasForeignKey("CityId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("CarLog.Domain.Locations.Country", null)
+                    b.HasOne("CarLog.Domain.Entities.Country", null)
                         .WithMany()
                         .HasForeignKey("CountryId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("CarLog.Domain.Locations.Region", null)
+                    b.HasOne("CarLog.Domain.Entities.Region", null)
                         .WithMany()
                         .HasForeignKey("RegionId")
                         .OnDelete(DeleteBehavior.Restrict);

@@ -1,6 +1,6 @@
 using CarLog.Domain.Common;
 
-namespace CarLog.Domain.Legal;
+namespace CarLog.Domain.Entities;
 
 /// <summary>
 /// A user's acceptance of one legal document version; CreatedAt is the acceptance time (D-23).

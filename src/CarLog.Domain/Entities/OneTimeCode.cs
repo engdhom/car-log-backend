@@ -1,7 +1,7 @@
 using CarLog.Domain.Common;
 using CarLog.Domain.Enums;
 
-namespace CarLog.Domain.Users;
+namespace CarLog.Domain.Entities;
 
 /// <summary>
 /// An 8-digit one-time code sent to a user's email for one purpose (D-1, D-19).

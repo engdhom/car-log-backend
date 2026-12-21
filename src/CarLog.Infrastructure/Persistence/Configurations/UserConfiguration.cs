@@ -1,8 +1,7 @@
+using CarLog.Domain.Entities;
 using CarLog.Domain.Enums;
-using CarLog.Domain.Locations;
-using CarLog.Domain.Users;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Microsoft.EntityFrameworkCore;
 
 namespace CarLog.Infrastructure.Persistence.Configurations;
 

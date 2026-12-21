@@ -1,4 +1,4 @@
-using CarLog.Domain.Locations;
+using CarLog.Domain.Entities;
 
 namespace CarLog.Application.Abstractions.Persistence;
 

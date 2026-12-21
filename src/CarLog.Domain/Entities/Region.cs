@@ -1,6 +1,6 @@
 using CarLog.Domain.Common;
 
-namespace CarLog.Domain.Locations;
+namespace CarLog.Domain.Entities;
 
 /// <summary>
 /// An administrative region inside a country.

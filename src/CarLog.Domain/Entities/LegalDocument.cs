@@ -1,7 +1,7 @@
 using CarLog.Domain.Common;
 using CarLog.Domain.Enums;
 
-namespace CarLog.Domain.Legal;
+namespace CarLog.Domain.Entities;
 
 /// <summary>
 /// One published version of a legal document; a published version is never edited.

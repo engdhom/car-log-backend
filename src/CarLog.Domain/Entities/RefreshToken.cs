@@ -1,7 +1,7 @@
 using CarLog.Domain.Common;
 using CarLog.Domain.Enums;
 
-namespace CarLog.Domain.Users;
+namespace CarLog.Domain.Entities;
 
 /// <summary>
 /// One refresh token. A sign-in starts a family (one browser session); every refresh adds a token

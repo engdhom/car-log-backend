@@ -1,5 +1,5 @@
 using CarLog.Application.Abstractions.Persistence;
-using CarLog.Domain.Locations;
+using CarLog.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace CarLog.Infrastructure.Persistence.Repositories;
