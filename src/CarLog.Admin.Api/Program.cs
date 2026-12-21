@@ -13,7 +13,8 @@ builder.Services
     .AddApplication()
     .AddInfrastructure(builder.Configuration)
     .AddGlobalExceptionHandling()
-    .AddHealthEndpoint();
+    .AddHealthEndpoint()
+    .AddCurrentUser();
 
 var app = builder.Build();
 

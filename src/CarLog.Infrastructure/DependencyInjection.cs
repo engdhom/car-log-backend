@@ -3,6 +3,7 @@ using CarLog.Application.Abstractions.Persistence;
 using CarLog.Application.Abstractions.Security;
 using CarLog.Infrastructure.Email;
 using CarLog.Infrastructure.Persistence;
+using CarLog.Infrastructure.Persistence.Interceptors;
 using CarLog.Infrastructure.Security;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -18,9 +19,11 @@ public static class DependencyInjection
     /// <summary>Adds the database, unit of work and all repositories.</summary>
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
     {
-        // SQL Server DbContext
-        services.AddDbContext<AppDbContext>(options =>
-            options.UseSqlServer(configuration.GetConnectionString("Default")));
+        // SQL Server DbContext with the audit interceptor
+        services.AddScoped<AuditInterceptor>();
+        services.AddDbContext<AppDbContext>((serviceProvider, options) => options
+            .UseSqlServer(configuration.GetConnectionString("Default"))
+            .AddInterceptors(serviceProvider.GetRequiredService<AuditInterceptor>()));
 
         // Unit of work
         services.AddScoped<IUnitOfWork, UnitOfWork>();

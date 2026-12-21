@@ -7,7 +7,7 @@ namespace CarLog.Application.Abstractions.Persistence;
 public interface IRepository<TEntity> : IRepository where TEntity : class
 {
     /// <summary>Finds an entity by its id, or null if not found.</summary>
-    Task<TEntity?> GetByIdAsync(int id, CancellationToken cancellationToken = default);
+    Task<TEntity?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
 
     /// <summary>Stages a new entity for insert.</summary>
     Task AddAsync(TEntity entity, CancellationToken cancellationToken = default);

@@ -14,6 +14,7 @@ builder.Services
     .AddInfrastructure(builder.Configuration)
     .AddGlobalExceptionHandling()
     .AddHealthEndpoint()
+    .AddCurrentUser()
     .AddJwtAuthentication(builder.Configuration)
     .AddAccountRateLimiting();
 

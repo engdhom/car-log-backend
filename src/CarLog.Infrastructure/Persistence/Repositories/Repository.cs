@@ -13,7 +13,7 @@ internal abstract class Repository<TEntity>(AppDbContext dbContext) : IRepositor
     protected DbSet<TEntity> Set => dbContext.Set<TEntity>();
 
     /// <inheritdoc />
-    public async Task<TEntity?> GetByIdAsync(int id, CancellationToken cancellationToken = default) =>
+    public async Task<TEntity?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
         await Set.FindAsync([id], cancellationToken);
 
     /// <inheritdoc />

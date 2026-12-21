@@ -6,10 +6,12 @@ namespace CarLog.Application.Common.Errors;
 /// <param name="code">The stable error code, for example "InvalidCredentials".</param>
 /// <param name="kind">The error category, mapped to an HTTP status by the API layer.</param>
 /// <param name="details">Extra values the client needs, for example "attemptsLeft".</param>
+/// <param name="innerException">The technical exception behind the error, if any.</param>
 public sealed class AppException(
     string code,
     ErrorKind kind,
-    IReadOnlyDictionary<string, object>? details = null) : Exception(code)
+    IReadOnlyDictionary<string, object>? details = null,
+    Exception? innerException = null) : Exception(code, innerException)
 {
     /// <summary>The stable error code.</summary>
     public string Code { get; } = code;
