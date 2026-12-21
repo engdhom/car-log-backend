@@ -324,6 +324,96 @@ public sealed class AddVehicleUseCaseTests
         Assert.Equal(["save:0", "save:1"], order);
     }
 
+    // ---------- One code check at a time per user and vehicle (D-73, 5428153) ----------
+
+    /// <summary>Runs the transaction body for real and notes the order of the calls inside and outside it.</summary>
+    private List<string> TrackTransaction()
+    {
+        var calls = new List<string>();
+        var insideTransaction = false;
+        unitOfWork.ExecuteInTransactionAsync(Arg.Any<Func<CancellationToken, Task>>(), Arg.Any<CancellationToken>())
+            .Returns(async callInfo =>
+            {
+                insideTransaction = true;
+                calls.Add("begin");
+                await callInfo.Arg<Func<CancellationToken, Task>>()(CancellationToken.None);
+                calls.Add("commit");
+                insideTransaction = false;
+            });
+        unitOfWork.AcquireExclusiveLockAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(Task.CompletedTask)
+            .AndDoes(callInfo => calls.Add($"lock:{callInfo.Arg<string>()}:{insideTransaction}"));
+        failedAttempts.GetLatestTimesAsync(default, default, default)
+            .ReturnsForAnyArgs(Task.FromResult<IReadOnlyList<DateTime>>([]))
+            .AndDoes(_ => calls.Add($"count:{insideTransaction}"));
+        unitOfWork.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(1).AndDoes(_ => calls.Add($"save:{insideTransaction}"));
+        return calls;
+    }
+
+    [Fact]
+    public async Task The_lock_named_for_the_user_and_vehicle_is_taken_inside_the_transaction_before_the_count()
+    {
+        var (vehicle, _) = Registered(SellerId, sold: true);
+        var calls = TrackTransaction();
+
+        await TestData.ThrowsAppException(() => UseCase().ExecuteAsync(Input("87654321")));
+
+        Assert.Equal(["begin", $"lock:TransferCode:{UserId}:{vehicle.Id}:True", "count:True", "save:True", "commit"], calls);
+    }
+
+    [Fact]
+    public async Task A_wrong_code_is_thrown_after_the_commit_so_its_attempt_is_kept()
+    {
+        Registered(SellerId, sold: true);
+        var calls = TrackTransaction();
+
+        var error = await TestData.ThrowsAppException(() => UseCase().ExecuteAsync(Input("87654321")));
+
+        Assert.Equal(VehicleErrorCodes.TransferCodeIncorrect, error.Code);
+        Assert.Equal("commit", calls[^1]);
+        Assert.Single(addedAttempts);
+    }
+
+    [Fact]
+    public async Task A_lock_refusal_is_also_thrown_after_the_commit_and_records_nothing()
+    {
+        Registered(SellerId, sold: true);
+        var calls = TrackTransaction();
+        failedAttempts.GetLatestTimesAsync(default, default, default)
+            .ReturnsForAnyArgs(Enumerable.Repeat(TestData.Now.AddMinutes(-1), 5).ToList());
+
+        var error = await TestData.ThrowsAppException(() => UseCase().ExecuteAsync(Input(RightCode)));
+
+        Assert.Equal(VehicleErrorCodes.TransferCodeLocked, error.Code);
+        Assert.Equal("commit", calls[^1]);
+        Assert.Empty(addedAttempts);
+    }
+
+    [Fact]
+    public async Task The_right_code_transfers_inside_the_same_locked_transaction()
+    {
+        Registered(SellerId, sold: true);
+        var calls = TrackTransaction();
+
+        await UseCase().ExecuteAsync(Input(RightCode));
+
+        await unitOfWork.Received(1).ExecuteInTransactionAsync(Arg.Any<Func<CancellationToken, Task>>(), Arg.Any<CancellationToken>());
+        Assert.Equal("begin", calls[0]);
+        Assert.StartsWith("lock:", calls[1]);
+        Assert.Equal(["save:True", "save:True"], calls.Where(call => call.StartsWith("save:")));
+        Assert.Equal("commit", calls[^1]);
+    }
+
+    [Fact]
+    public async Task Paths_without_a_code_check_take_no_lock()
+    {
+        await UseCase().ExecuteAsync(Input());
+        Registered(SellerId, sold: true);
+        await TestData.ThrowsAppException(() => UseCase().ExecuteAsync(Input()));
+
+        await unitOfWork.DidNotReceiveWithAnyArgs().AcquireExclusiveLockAsync(default!);
+    }
+
     [Fact]
     public async Task A_second_buyer_who_loses_the_race_gets_PlateRegisteredElsewhere()
     {
