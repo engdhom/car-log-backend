@@ -21,4 +21,8 @@
     <InternalsVisibleTo Include="DynamicProxyGenAssembly2" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\CarLog.Application\CarLog.Application.csproj" />
+  </ItemGroup>
+
 </Project>

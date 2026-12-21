@@ -1,3 +1,5 @@
+using System.Text.Json;
+using CarLog.Application.Common.Errors;
 using FluentValidation;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Http;
@@ -7,55 +9,107 @@ using Microsoft.Extensions.Logging;
 namespace CarLog.Api.Shared.ExceptionHandling;
 
 /// <summary>
-/// Turns unhandled exceptions into ProblemDetails responses.
+/// Turns every unhandled exception into one ProblemDetails shape with a stable "code".
 /// </summary>
 internal sealed class GlobalExceptionHandler(
     IProblemDetailsService problemDetailsService,
     ILogger<GlobalExceptionHandler> logger) : IExceptionHandler
 {
+    /// <summary>Code returned for failed input validation.</summary>
+    internal const string ValidationFailedCode = "ValidationFailed";
+
+    /// <summary>Code returned for any error that is not expected.</summary>
+    internal const string UnexpectedErrorCode = "UnexpectedError";
+
     /// <inheritdoc />
     public async ValueTask<bool> TryHandleAsync(
         HttpContext httpContext,
         Exception exception,
         CancellationToken cancellationToken)
     {
-        // Validation failures become 400 with the errors grouped by field
-        if (exception is ValidationException validationException)
+        // Build the response body for the exception type
+        var problemDetails = exception switch
         {
-            var errors = validationException.Errors
-                .GroupBy(failure => failure.PropertyName)
-                .ToDictionary(
-                    group => group.Key,
-                    group => group.Select(failure => failure.ErrorMessage).ToArray());
+            ValidationException validationException => CreateValidationProblem(validationException),
+            AppException appException => CreateBusinessProblem(appException),
+            _ => CreateUnexpectedProblem(exception)
+        };
 
-            httpContext.Response.StatusCode = StatusCodes.Status400BadRequest;
-
-            return await problemDetailsService.TryWriteAsync(new ProblemDetailsContext
-            {
-                HttpContext = httpContext,
-                Exception = exception,
-                ProblemDetails = new ValidationProblemDetails(errors)
-                {
-                    Status = StatusCodes.Status400BadRequest,
-                    Title = "One or more validation errors occurred."
-                }
-            });
-        }
-
-        // Anything else is logged and returned as 500 without internal details
-        logger.LogError(exception, "Unhandled exception");
-
-        httpContext.Response.StatusCode = StatusCodes.Status500InternalServerError;
+        // Write it with the matching status code
+        httpContext.Response.StatusCode = problemDetails.Status ?? StatusCodes.Status500InternalServerError;
 
         return await problemDetailsService.TryWriteAsync(new ProblemDetailsContext
         {
             HttpContext = httpContext,
             Exception = exception,
-            ProblemDetails = new ProblemDetails
-            {
-                Status = StatusCodes.Status500InternalServerError,
-                Title = "An unexpected error occurred."
-            }
+            ProblemDetails = problemDetails
         });
     }
+
+    /// <summary>400 with the failed rule codes grouped by camelCase field name.</summary>
+    private static ProblemDetails CreateValidationProblem(ValidationException validationException)
+    {
+        // Group rule codes by field so the client can show each error under its own field
+        var errors = validationException.Errors
+            .GroupBy(failure => JsonNamingPolicy.CamelCase.ConvertName(failure.PropertyName))
+            .ToDictionary(
+                group => group.Key,
+                group => group.Select(failure => failure.ErrorCode).Distinct().ToArray());
+
+        var problemDetails = new ValidationProblemDetails(errors)
+        {
+            Status = StatusCodes.Status400BadRequest,
+            Title = "One or more validation errors occurred."
+        };
+        problemDetails.Extensions["code"] = ValidationFailedCode;
+
+        return problemDetails;
+    }
+
+    /// <summary>The status of the error kind, with the code and details as extensions.</summary>
+    private static ProblemDetails CreateBusinessProblem(AppException appException)
+    {
+        var problemDetails = new ProblemDetails
+        {
+            Status = ToStatusCode(appException.Kind),
+            Title = appException.Code
+        };
+
+        // Stable code first, then any extra values such as attemptsLeft
+        problemDetails.Extensions["code"] = appException.Code;
+        foreach (var detail in appException.Details)
+        {
+            problemDetails.Extensions[detail.Key] = detail.Value;
+        }
+
+        return problemDetails;
+    }
+
+    /// <summary>500 without internal details; the exception is logged.</summary>
+    private ProblemDetails CreateUnexpectedProblem(Exception exception)
+    {
+        // Log the full exception for the team, never return it to the client
+        logger.LogError(exception, "Unhandled exception");
+
+        var problemDetails = new ProblemDetails
+        {
+            Status = StatusCodes.Status500InternalServerError,
+            Title = "An unexpected error occurred."
+        };
+        problemDetails.Extensions["code"] = UnexpectedErrorCode;
+
+        return problemDetails;
+    }
+
+    /// <summary>Maps an error kind to its HTTP status code.</summary>
+    private static int ToStatusCode(ErrorKind kind) => kind switch
+    {
+        ErrorKind.InvalidRequest => StatusCodes.Status400BadRequest,
+        ErrorKind.Unauthorized => StatusCodes.Status401Unauthorized,
+        ErrorKind.Forbidden => StatusCodes.Status403Forbidden,
+        ErrorKind.NotFound => StatusCodes.Status404NotFound,
+        ErrorKind.Conflict => StatusCodes.Status409Conflict,
+        ErrorKind.TooManyRequests => StatusCodes.Status429TooManyRequests,
+        _ => StatusCodes.Status500InternalServerError
+    };
 }
