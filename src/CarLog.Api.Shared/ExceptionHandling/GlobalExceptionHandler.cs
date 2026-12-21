@@ -39,8 +39,13 @@ internal sealed class GlobalExceptionHandler(
             _ => CreateUnexpectedProblem(exception)
         };
 
-        // Write it with the matching status code
+        // Write it with the matching status code, and Retry-After when the error says how long to wait
         httpContext.Response.StatusCode = problemDetails.Status ?? StatusCodes.Status500InternalServerError;
+        if (exception is AppException { Kind: ErrorKind.TooManyRequests } limitException
+            && TryGetRetryAfterSeconds(limitException, out var retryAfterSeconds))
+        {
+            httpContext.Response.Headers.RetryAfter = retryAfterSeconds.ToString();
+        }
 
         return await problemDetailsService.TryWriteAsync(new ProblemDetailsContext
         {
@@ -116,6 +121,25 @@ internal sealed class GlobalExceptionHandler(
         problemDetails.Extensions["code"] = UnexpectedErrorCode;
 
         return problemDetails;
+    }
+
+    /// <summary>Reads retryAfterSeconds, or retryAfterMinutes converted to seconds, from the error details.</summary>
+    private static bool TryGetRetryAfterSeconds(AppException appException, out int seconds)
+    {
+        if (appException.Details.TryGetValue("retryAfterSeconds", out var secondsValue) && secondsValue is int secondsNumber)
+        {
+            seconds = secondsNumber;
+            return true;
+        }
+
+        if (appException.Details.TryGetValue("retryAfterMinutes", out var minutesValue) && minutesValue is int minutesNumber)
+        {
+            seconds = minutesNumber * 60;
+            return true;
+        }
+
+        seconds = 0;
+        return false;
     }
 
     /// <summary>Maps an error kind to its HTTP status code.</summary>

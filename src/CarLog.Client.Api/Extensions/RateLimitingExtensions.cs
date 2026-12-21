@@ -39,6 +39,12 @@ public static class RateLimitingExtensions
             {
                 context.HttpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
 
+                // Tell the client when the window ends, in whole seconds
+                if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
+                {
+                    context.HttpContext.Response.Headers.RetryAfter = ((int)Math.Ceiling(retryAfter.TotalSeconds)).ToString();
+                }
+
                 var problemDetails = new ProblemDetails
                 {
                     Status = StatusCodes.Status429TooManyRequests,
