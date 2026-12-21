@@ -112,8 +112,9 @@ Validation rule codes (examples): `FullNameRequired`, `FullNameLength`, `FullNam
 | 400 | `ValidationFailed` | One or more fields failed; `errors` holds one rule code per field |
 | 400 | `InvalidRequestBody` | The body is not valid JSON or does not fit the shape |
 | 401 | `SessionExpired` | Missing, invalid or expired access token, or an invalid refresh token |
-| 429 | `TooManyRequests` | The per-IP limit of the anonymous account routes. Every 429 (also `ResendCooldown`, `HourlyCodeLimit`, `SignInLocked`) carries the `Retry-After` header in seconds |
 | 409 | `ConcurrencyConflict` | A parallel request changed or inserted the same data first, for example two confirmation attempts on the same code at the same moment (INFO-BE-01). The client reloads or tries again |
+| 415 | `UnsupportedMediaType` | A body sent without `Content-Type: application/json` |
+| 429 | `TooManyRequests` | The per-IP limit of the anonymous account routes. Every 429 (also `ResendCooldown`, `HourlyCodeLimit`, `SignInLocked`) carries the `Retry-After` header in seconds |
 | 500 | `UnexpectedError` | Anything unexpected; details are only in the server log |
 
 ## Refresh token for the website: HttpOnly cookie (A4, Q-17, 21-12-2026)
