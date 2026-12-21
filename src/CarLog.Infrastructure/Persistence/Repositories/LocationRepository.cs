@@ -21,6 +21,14 @@ internal sealed class LocationRepository(AppDbContext dbContext) : ILocationRepo
             .ToListAsync(cancellationToken);
 
     /// <inheritdoc />
+    public async Task<IReadOnlyList<string>> GetCallingCodesAsync(CancellationToken cancellationToken = default) =>
+        await dbContext.Set<Country>().AsNoTracking()
+            .Where(country => country.CallingCode != null)
+            .Select(country => country.CallingCode!)
+            .Distinct()
+            .ToListAsync(cancellationToken);
+
+    /// <inheritdoc />
     public async Task<IReadOnlySet<Guid>> GetCountryIdsWithRegionsAsync(CancellationToken cancellationToken = default) =>
         // Distinct countries that appear in the regions table
         (await dbContext.Set<Region>().AsNoTracking()

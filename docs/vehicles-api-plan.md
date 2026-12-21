@@ -107,6 +107,8 @@ Deleted vehicles and deleted copies never appear.
 | 409 | `VehicleSold` | Edit, mark sold or similar on a vehicle marked sold ("A sold vehicle cannot be edited") | — |
 | 409 | `VehicleNotSold` | New code or cancel sale on a vehicle that is not marked sold | — |
 
+**Intended disclosure (Team Leader review):** on add, a plate registered in another account answers `TransferCodeRequired` when it is marked sold and `PlateRegisteredElsewhere` otherwise, so whoever types a plate learns whether it is waiting for a buyer. This is intended: the buyer must know that a code is needed. Nothing else about the vehicle or its owner is revealed, and the code is guarded by the lock above.
+
 Two buyers with the correct code at the same time: the first wins and the second gets `409 PlateRegisteredElsewhere` (the database unique index on the current ownership decides).
 
 ## 5. Validation rule codes

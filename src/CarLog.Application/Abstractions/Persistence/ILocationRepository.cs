@@ -28,6 +28,9 @@ public interface ILocationRepository : IRepository
     /// <summary>Finds a city, or null.</summary>
     Task<City?> FindCityAsync(Guid cityId, CancellationToken cancellationToken = default);
 
+    /// <summary>Returns the calling codes of every country that has one, such as "+966".</summary>
+    Task<IReadOnlyList<string>> GetCallingCodesAsync(CancellationToken cancellationToken = default);
+
     /// <summary>True when the country has at least one region.</summary>
     Task<bool> CountryHasRegionsAsync(Guid countryId, CancellationToken cancellationToken = default);
 }
