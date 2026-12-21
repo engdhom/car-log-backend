@@ -90,6 +90,11 @@ public sealed class VehicleFormPreparerTests
     [InlineData("GKL", "قكل")]
     [InlineData("ZNH", "منه")]
     [InlineData("UV", "وى")]
+    [InlineData("\u06CC", "ى")]
+    [InlineData("\u06A9", "ك")]
+    [InlineData("\u06BE", "ه")]
+    [InlineData("\u06C1", "ه")]
+    [InlineData("\u06A9 \u06CC \u06BE", "كىه")]
     public async Task Plate_letters_are_cleaned_to_their_Arabic_form(string letters, string expected)
     {
         var form = await Prepare(Input(letters: letters));
