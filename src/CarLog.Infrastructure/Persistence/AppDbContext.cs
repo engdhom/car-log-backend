@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using System.Linq.Expressions;
 using CarLog.Domain.Common;
 using Microsoft.EntityFrameworkCore;
@@ -8,8 +9,16 @@ namespace CarLog.Infrastructure.Persistence;
 /// <summary>
 /// EF Core database context for SQL Server.
 /// </summary>
-internal sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
+internal sealed class AppDbContext : DbContext
 {
+    /// <summary>Creates the context; rows are only soft deleted, so EF never cascades a delete to tracked rows.</summary>
+    public AppDbContext(DbContextOptions<AppDbContext> options) : base(options)
+    {
+        // Every foreign key is NO ACTION and a delete becomes DeletedAt (standards 7, 10)
+        ChangeTracker.CascadeDeleteTiming = CascadeTiming.Never;
+        ChangeTracker.DeleteOrphansTiming = CascadeTiming.Never;
+    }
+
     /// <summary>The database collation (standards 9.2).</summary>
     private const string DatabaseCollation = "Arabic_100_CI_AS_SC_UTF8";
 

@@ -18,6 +18,7 @@ public static class EndpointExtensions
         app.MapAccountEndpoints();
         app.MapLocationEndpoints();
         app.MapLegalDocumentEndpoints();
+        app.MapVehicleEndpoints();
 
         return app;
     }

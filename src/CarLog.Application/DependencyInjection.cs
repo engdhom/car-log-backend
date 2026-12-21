@@ -1,3 +1,7 @@
+using CarLog.Application.Features.Client.Vehicles.Common.OwnedVehicleFinder;
+using CarLog.Application.Features.Client.Vehicles.Common.TransferCodeIssuer;
+using CarLog.Application.Features.Client.Vehicles.Common.VehicleFormPreparer;
+using CarLog.Application.Features.Client.Vehicles.Common.VehicleReader;
 using CarLog.Application.Abstractions;
 using CarLog.Application.Features.Client.Accounts.Common.OneTimeCodeSender;
 using CarLog.Application.Features.Client.Accounts.Common.OneTimeCodeVerifier;
@@ -43,6 +47,12 @@ public static class DependencyInjection
         services.AddScoped<IOneTimeCodeVerifier, OneTimeCodeVerifier>();
         services.AddScoped<ISessionIssuer, SessionIssuer>();
         services.AddScoped<IProfileReader, ProfileReader>();
+
+        // Services shared by the vehicle use cases
+        services.AddScoped<IVehicleFormPreparer, VehicleFormPreparer>();
+        services.AddScoped<ITransferCodeIssuer, TransferCodeIssuer>();
+        services.AddScoped<IOwnedVehicleFinder, OwnedVehicleFinder>();
+        services.AddScoped<IVehicleReader, VehicleReader>();
 
         // Account durations; the defaults are the analyst decisions (Q-14)
         services.AddOptions<AccountOptions>()

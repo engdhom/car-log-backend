@@ -10,9 +10,6 @@ namespace CarLog.Infrastructure.Persistence;
 /// </summary>
 internal sealed class UnitOfWork(AppDbContext dbContext) : IUnitOfWork
 {
-    /// <summary>Error code returned when a parallel request changed the same data first.</summary>
-    private const string ConcurrencyConflictCode = "ConcurrencyConflict";
-
     /// <summary>SQL Server error numbers for a duplicate key in a unique index or constraint.</summary>
     private static readonly int[] DuplicateKeyErrorNumbers = [2601, 2627];
 
@@ -26,13 +23,22 @@ internal sealed class UnitOfWork(AppDbContext dbContext) : IUnitOfWork
         catch (DbUpdateConcurrencyException exception)
         {
             // A row version changed under us: the client reloads and tries again (standards 9.1)
-            throw new AppException(ConcurrencyConflictCode, ErrorKind.Conflict, innerException: exception);
+            throw new AppException(CommonErrorCodes.ConcurrencyConflict, ErrorKind.Conflict, innerException: exception);
         }
         catch (DbUpdateException exception)
             when (exception.InnerException is SqlException sqlException && DuplicateKeyErrorNumbers.Contains(sqlException.Number))
         {
             // A parallel request inserted the same unique value first
-            throw new AppException(ConcurrencyConflictCode, ErrorKind.Conflict, innerException: exception);
+            throw new AppException(CommonErrorCodes.ConcurrencyConflict, ErrorKind.Conflict, innerException: exception);
         }
+    }
+
+    /// <inheritdoc />
+    public async Task ExecuteInTransactionAsync(Func<CancellationToken, Task> work, CancellationToken cancellationToken = default)
+    {
+        // Commit only when every save inside succeeded; disposing without commit rolls back
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+        await work(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
     }
 }

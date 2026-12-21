@@ -20,8 +20,8 @@ builder.Services
 var app = builder.Build();
 
 // Pipeline + routes
-app.UseGlobalExceptionHandling();
 app.UseRequestLogging();
+app.UseGlobalExceptionHandling();
 app.MapApiEndpoints();
 
 app.Run();

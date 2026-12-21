@@ -11,4 +11,7 @@ public interface IRepository<TEntity> : IRepository where TEntity : class
 
     /// <summary>Stages a new entity for insert.</summary>
     Task AddAsync(TEntity entity, CancellationToken cancellationToken = default);
+
+    /// <summary>Stages a soft delete; the row stays as history (standards: no hard delete).</summary>
+    void Remove(TEntity entity);
 }

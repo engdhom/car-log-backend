@@ -22,10 +22,11 @@ builder.Services
 
 var app = builder.Build();
 
-// Pipeline + routes; forwarded headers first so the limiter and the logs see the real address
+// Pipeline + routes; forwarded headers first so the limiter and the logs see the real address,
+// and request logging outside the exception handler so it logs the final status
 app.UseForwardedHeaders();
-app.UseGlobalExceptionHandling();
 app.UseRequestLogging();
+app.UseGlobalExceptionHandling();
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();

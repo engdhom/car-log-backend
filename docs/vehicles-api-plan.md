@@ -5,7 +5,7 @@
 | Date | 21-12-2026 |
 | Author | Backend Developer |
 | Sources | business/vehicles-feature.md (D-45 to D-75), business/requirements/FR-8 to FR-14, database/entities/vehicles/ |
-| Status | Draft for Team Leader review |
+| Status | Built: all 12 routes live on the Client API (44 live checks passed) |
 
 All routes are under `/api` and need `Authorization: Bearer <accessToken>`, except the two reference lists, which are public. The error shape, `ValidationFailed` and the shared error codes are the same as in [account-api-plan.md](account-api-plan.md). FR-13 (account home) needs no new route: it reads `fullName` from `GET /api/accounts/profile`.
 
@@ -17,7 +17,7 @@ All routes are under `/api` and need `Authorization: Bearer <accessToken>`, exce
 | 2 | `GET /api/vehicle-makes/{makeId}/models` | FR-8 | — | `200 [{ id, nameAr, nameEn }]`, ordered by `nameAr`; an unknown make gives `[]` |
 | 3 | `GET /api/vehicles` | FR-9 | — | `200 [VehicleCard]`, see section 3 for the order |
 | 4 | `GET /api/vehicles/{vehicleId}` | FR-10, FR-14 | — | `200 VehicleDetails` |
-| 5 | `POST /api/vehicles` | FR-8, FR-14 | `VehicleInput` + optional `transferCode` | `201 { vehicleId, outcome }` |
+| 5 | `POST /api/vehicles` | FR-8, FR-14 | `VehicleInput` + optional `transferCode` | `201 { vehicleId, outcome }` with `Location: /api/vehicles/{vehicleId}` |
 | 6 | `PUT /api/vehicles/{vehicleId}` | FR-11 | `VehicleInput` (every field replaces the stored one) | `200 VehicleDetails` |
 | 7 | `DELETE /api/vehicles/{vehicleId}` | FR-12 | — | `204`, also when it was already deleted or is not the user's (nothing is revealed) |
 | 8 | `POST /api/vehicles/{vehicleId}/mark-sold` | FR-14 | — | `200 { markedSoldAt, transferCode, transferCodeExpiresAt }`. The only time this code is returned (D-76) |
@@ -103,7 +103,7 @@ Deleted vehicles and deleted copies never appear.
 | 409 | `PlateRegisteredElsewhere` | Active in another account, or (on edit) sold in another account (D-62) | — |
 | 409 | `TransferCodeRequired` | Add: the plate is sold in another account and no `transferCode` was sent (D-68) | — |
 | 400 | `TransferCodeIncorrect` | Wrong, replaced or cancelled code | `attemptsLeft` |
-| 429 | `TransferCodeLocked` | 5 wrong codes by this user for this vehicle within 15 minutes (D-73) | `retryAfterMinutes` |
+| 429 | `TransferCodeLocked` | 5 wrong codes by this user for this vehicle within 15 minutes (D-73); also sent with the `Retry-After` header in seconds | `retryAfterMinutes` |
 | 409 | `VehicleSold` | Edit, mark sold or similar on a vehicle marked sold ("A sold vehicle cannot be edited") | — |
 | 409 | `VehicleNotSold` | New code or cancel sale on a vehicle that is not marked sold | — |
 
@@ -111,7 +111,9 @@ Two buyers with the correct code at the same time: the first wins and the second
 
 ## 5. Validation rule codes
 
-`MakeRequired`, `MakeOtherNameLength`, `ModelRequired`, `ModelOtherNameLength`, `ModelYearRange`, `PlateLettersRequired`, `PlateLettersInvalid`, `PlateDigitsRequired`, `PlateDigitsInvalid`, `PlateDigitsAllZeros`, `ColorOtherNameLength`, `NicknameLength`, `VinLength`, `VinForbiddenLetters`, `OdometerRange`, `FuelGradeNotAllowed`, `TransferCodeFormat`. Each field returns only its first failing rule.
+`MakeRequired`, `MakeOtherNameLength`, `ModelRequired`, `ModelOtherNameLength`, `ModelYearRange`, `PlateLettersRequired`, `PlateLettersInvalid`, `PlateDigitsRequired`, `PlateDigitsInvalid`, `PlateDigitsAllZeros`, `ColorOtherNameLength`, `NicknameLength`, `VinLength`, `VinForbiddenLetters`, `OdometerRange`, `FuelGradeNotAllowed`, `TransferCodeFormat`. Each field returns only its first failing rule. The keys in `errors` are the JSON field names; the plate keys are `plate.letters` and `plate.digits`.
+
+Order of the checks on add and edit: field rules (`ValidationFailed`), then the reference lists (`InvalidReference`), then the plate. On edit, `VehicleNotFound` and `VehicleSold` come before the field rules.
 
 ## 6. Server rules (summary)
 
