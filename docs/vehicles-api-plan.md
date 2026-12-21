@@ -20,8 +20,8 @@ All routes are under `/api` and need `Authorization: Bearer <accessToken>`, exce
 | 5 | `POST /api/vehicles` | FR-8, FR-14 | `VehicleInput` + optional `transferCode` | `201 { vehicleId, outcome }` |
 | 6 | `PUT /api/vehicles/{vehicleId}` | FR-11 | `VehicleInput` (every field replaces the stored one) | `200 VehicleDetails` |
 | 7 | `DELETE /api/vehicles/{vehicleId}` | FR-12 | — | `204`, also when it was already deleted or is not the user's (nothing is revealed) |
-| 8 | `POST /api/vehicles/{vehicleId}/mark-sold` | FR-14 | — | `200 { markedSoldAt, transferCode, transferCodeExpiresAt }` |
-| 9 | `POST /api/vehicles/{vehicleId}/transfer-code` | FR-14 ("New code") | — | `200 { transferCode, transferCodeExpiresAt }`; the old code stops at once |
+| 8 | `POST /api/vehicles/{vehicleId}/mark-sold` | FR-14 | — | `200 { markedSoldAt, transferCode, transferCodeExpiresAt }`. The only time this code is returned (D-76) |
+| 9 | `POST /api/vehicles/{vehicleId}/transfer-code` | FR-14 ("New code") | — | `200 { transferCode, transferCodeExpiresAt }`; the old code stops at once. Also the only time this code is returned (D-76) |
 | 10 | `POST /api/vehicles/{vehicleId}/cancel-sale` | FR-14 (D-66) | — | `204` |
 | 11 | `GET /api/vehicles/sold-copies/{copyId}` | FR-10, FR-14 (D-65) | — | `200 SoldCopyDetails` (read only) |
 | 12 | `DELETE /api/vehicles/sold-copies/{copyId}` | FR-12, FR-14 | — | `204`; the new owner is not affected |
@@ -69,7 +69,7 @@ Enums travel as names, as in the account API. Lowering the odometer is allowed (
 
 All `VehicleCard` fields (without `kind`), plus `vin`, `odometerKm`, `engineType`, `fuelGrade`, `addedAt` (start of this user's ownership), and:
 
-- `transferCode`, `transferCodeExpiresAt`: only while `status` is `Sold`, otherwise null (FR-14 rule 6).
+- `transferCodeExpiresAt`: only while `status` is `Sold`, otherwise null. The code itself is never shown again: only its hash is stored (D-76, FR-14 rules 6, 6a).
 - `transferCodeExpiredNotice`: true once, on the first read after the code expired and the vehicle returned to the seller (D-74, FR-14 rule 13); false afterwards.
 
 ### SoldCopyDetails (route 11)
@@ -127,8 +127,8 @@ Two buyers with the correct code at the same time: the first wins and the second
 
 | From | What | Status |
 |---|---|---|
-| DB Administrator | Design for the transfer code (hash, expiry, replaced or used) and for the wrong attempts per user and vehicle, and where the one-time expiry notice is kept (D-73, D-74). The current `database/entities/vehicles/` has no table for them | Asked |
-| DB Administrator | Makes and models seed (`vehicle-makes.csv` 45 rows, `vehicle-models.csv` 333 rows); `VehicleMake.md` still says the source waits for the owner's approval | Asked |
+| DB Administrator | Transfer code as columns on `Vehicles` (`TransferCodeHash`, `TransferCodeExpiresAt`, `SaleExpiredNoticeAt`) and the table `TransferCodeFailedAttempts` (D-73, D-74, D-76) | Done |
+| DB Administrator | Makes and models seed (54 makes, 368 models) | Done |
 
 ## 8. Order of work
 

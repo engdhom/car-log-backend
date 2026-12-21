@@ -671,6 +671,234 @@ namespace CarLog.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("CarLog.Domain.Entities.SoldVehicleCopy", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnOrder(0);
+
+                    b.Property<string>("Color")
+                        .HasMaxLength(50)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(50)")
+                        .HasColumnOrder(11);
+
+                    b.Property<string>("ColorOtherName")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnOrder(12);
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)")
+                        .HasColumnOrder(1000);
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnOrder(1001);
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)")
+                        .HasColumnOrder(1004);
+
+                    b.Property<Guid?>("DeletedBy")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnOrder(1005);
+
+                    b.Property<string>("EngineType")
+                        .HasMaxLength(50)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(50)")
+                        .HasColumnOrder(16);
+
+                    b.Property<string>("FuelGrade")
+                        .HasMaxLength(50)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(50)")
+                        .HasColumnOrder(17);
+
+                    b.Property<Guid?>("MakeId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnOrder(4);
+
+                    b.Property<string>("MakeOtherName")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnOrder(5);
+
+                    b.Property<DateTime>("MarkedSoldAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)")
+                        .HasColumnOrder(3);
+
+                    b.Property<Guid?>("ModelId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnOrder(6);
+
+                    b.Property<string>("ModelOtherName")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnOrder(7);
+
+                    b.Property<short>("ModelYear")
+                        .HasColumnType("smallint")
+                        .HasColumnOrder(8);
+
+                    b.Property<string>("Nickname")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnOrder(13);
+
+                    b.Property<int?>("OdometerKm")
+                        .HasColumnType("int")
+                        .HasColumnOrder(15);
+
+                    b.Property<Guid>("OwnerUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnOrder(2);
+
+                    b.Property<string>("PlateDigits")
+                        .IsRequired()
+                        .HasMaxLength(4)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(4)")
+                        .HasColumnOrder(10);
+
+                    b.Property<string>("PlateLetters")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)")
+                        .HasColumnOrder(9)
+                        .UseCollation("Arabic_100_BIN2");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)")
+                        .HasColumnOrder(1002);
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnOrder(1003);
+
+                    b.Property<Guid>("VehicleOwnershipId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnOrder(1);
+
+                    b.Property<string>("Vin")
+                        .HasMaxLength(17)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(17)")
+                        .HasColumnOrder(14);
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MakeId");
+
+                    b.HasIndex("ModelId");
+
+                    b.HasIndex("VehicleOwnershipId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_SoldVehicleCopies_VehicleOwnershipId");
+
+                    b.HasIndex("OwnerUserId", "MarkedSoldAt")
+                        .IsDescending(false, true)
+                        .HasDatabaseName("IX_SoldVehicleCopies_OwnerUserId_MarkedSoldAt")
+                        .HasFilter("[DeletedAt] IS NULL");
+
+                    b.ToTable("SoldVehicleCopies", "vehicles", t =>
+                        {
+                            t.HasCheckConstraint("CK_SoldVehicleCopies_Color", "[Color] IS NULL OR [Color] IN ('White','Black','Silver','Grey','Red','Blue','Green','Brown','Beige','Gold','Yellow','Orange','Other')");
+
+                            t.HasCheckConstraint("CK_SoldVehicleCopies_ColorOtherName_Length", "[ColorOtherName] IS NULL OR LEN(TRIM([ColorOtherName])) >= 2");
+
+                            t.HasCheckConstraint("CK_SoldVehicleCopies_ColorOther_Consistent", "([Color] = 'Other' AND [ColorOtherName] IS NOT NULL) OR (([Color] IS NULL OR [Color] <> 'Other') AND [ColorOtherName] IS NULL)");
+
+                            t.HasCheckConstraint("CK_SoldVehicleCopies_EngineType", "[EngineType] IS NULL OR [EngineType] IN ('Petrol','Diesel','Hybrid','Electric')");
+
+                            t.HasCheckConstraint("CK_SoldVehicleCopies_FuelGrade", "[FuelGrade] IS NULL OR [FuelGrade] IN ('Octane91','Octane95')");
+
+                            t.HasCheckConstraint("CK_SoldVehicleCopies_FuelGrade_RequiresPetrolOrHybrid", "[FuelGrade] IS NULL OR [EngineType] IN ('Petrol','Hybrid')");
+
+                            t.HasCheckConstraint("CK_SoldVehicleCopies_MakeOtherName_Length", "[MakeOtherName] IS NULL OR LEN(TRIM([MakeOtherName])) >= 2");
+
+                            t.HasCheckConstraint("CK_SoldVehicleCopies_Make_OneOf", "([MakeId] IS NOT NULL AND [MakeOtherName] IS NULL) OR ([MakeId] IS NULL AND [MakeOtherName] IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_SoldVehicleCopies_ModelOtherName_NotEmpty", "[ModelOtherName] IS NULL OR LEN(TRIM([ModelOtherName])) >= 1");
+
+                            t.HasCheckConstraint("CK_SoldVehicleCopies_ModelYear_Range", "[ModelYear] >= 1950");
+
+                            t.HasCheckConstraint("CK_SoldVehicleCopies_Model_OneOf", "([ModelId] IS NOT NULL AND [ModelOtherName] IS NULL) OR ([ModelId] IS NULL AND [ModelOtherName] IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_SoldVehicleCopies_Nickname_NotEmpty", "[Nickname] IS NULL OR LEN(TRIM([Nickname])) >= 1");
+
+                            t.HasCheckConstraint("CK_SoldVehicleCopies_OdometerKm_Range", "[OdometerKm] IS NULL OR [OdometerKm] BETWEEN 0 AND 2000000");
+
+                            t.HasCheckConstraint("CK_SoldVehicleCopies_OtherMake_HasOtherModel", "[MakeOtherName] IS NULL OR [ModelId] IS NULL");
+
+                            t.HasCheckConstraint("CK_SoldVehicleCopies_PlateDigits_Format", "LEN([PlateDigits]) BETWEEN 1 AND 4 AND [PlateDigits] NOT LIKE '%[^0-9]%' AND [PlateDigits] NOT LIKE '0%'");
+
+                            t.HasCheckConstraint("CK_SoldVehicleCopies_PlateLetters_Format", "LEN([PlateLetters]) BETWEEN 1 AND 3 AND [PlateLetters] NOT LIKE N'%[^ابحدرسصطعقكلمنهوى]%'");
+
+                            t.HasCheckConstraint("CK_SoldVehicleCopies_Vin_Format", "[Vin] IS NULL OR (LEN([Vin]) = 17 AND [Vin] NOT LIKE '%[^A-HJ-NPR-Z0-9]%' COLLATE Latin1_General_BIN)");
+                        });
+                });
+
+            modelBuilder.Entity("CarLog.Domain.Entities.TransferCodeFailedAttempt", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnOrder(0);
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)")
+                        .HasColumnOrder(1000);
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnOrder(1001);
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)")
+                        .HasColumnOrder(1004);
+
+                    b.Property<Guid?>("DeletedBy")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnOrder(1005);
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)")
+                        .HasColumnOrder(1002);
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnOrder(1003);
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnOrder(1);
+
+                    b.Property<Guid>("VehicleId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnOrder(2);
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("VehicleId");
+
+                    b.HasIndex("UserId", "VehicleId", "CreatedAt")
+                        .IsDescending(false, false, true)
+                        .HasDatabaseName("IX_TransferCodeFailedAttempts_UserId_VehicleId_CreatedAt")
+                        .HasFilter("[DeletedAt] IS NULL");
+
+                    b.ToTable("TransferCodeFailedAttempts", "vehicles");
+                });
+
             modelBuilder.Entity("CarLog.Domain.Entities.User", b =>
                 {
                     b.Property<Guid>("Id")
@@ -784,6 +1012,419 @@ namespace CarLog.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("CarLog.Domain.Entities.Vehicle", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnOrder(0);
+
+                    b.Property<string>("Color")
+                        .HasMaxLength(50)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(50)")
+                        .HasColumnOrder(13);
+
+                    b.Property<string>("ColorOtherName")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnOrder(14);
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)")
+                        .HasColumnOrder(1000);
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnOrder(1001);
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)")
+                        .HasColumnOrder(1004);
+
+                    b.Property<Guid?>("DeletedBy")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnOrder(1005);
+
+                    b.Property<string>("EngineType")
+                        .HasMaxLength(50)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(50)")
+                        .HasColumnOrder(18);
+
+                    b.Property<string>("FuelGrade")
+                        .HasMaxLength(50)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(50)")
+                        .HasColumnOrder(19);
+
+                    b.Property<Guid?>("MakeId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnOrder(6);
+
+                    b.Property<string>("MakeOtherName")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnOrder(7);
+
+                    b.Property<DateTime?>("MarkedSoldAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)")
+                        .HasColumnOrder(2);
+
+                    b.Property<Guid?>("ModelId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnOrder(8);
+
+                    b.Property<string>("ModelOtherName")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnOrder(9);
+
+                    b.Property<short>("ModelYear")
+                        .HasColumnType("smallint")
+                        .HasColumnOrder(10);
+
+                    b.Property<string>("Nickname")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnOrder(15);
+
+                    b.Property<int?>("OdometerKm")
+                        .HasColumnType("int")
+                        .HasColumnOrder(17);
+
+                    b.Property<string>("PlateDigits")
+                        .IsRequired()
+                        .HasMaxLength(4)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(4)")
+                        .HasColumnOrder(12);
+
+                    b.Property<string>("PlateLetters")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)")
+                        .HasColumnOrder(11)
+                        .UseCollation("Arabic_100_BIN2");
+
+                    b.Property<DateTime?>("SaleExpiredNoticeAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)")
+                        .HasColumnOrder(5);
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(50)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(50)")
+                        .HasColumnOrder(1)
+                        .HasDefaultValue("Active", "DF_Vehicles_Status");
+
+                    b.Property<DateTime?>("TransferCodeExpiresAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)")
+                        .HasColumnOrder(4);
+
+                    b.Property<string>("TransferCodeHash")
+                        .HasMaxLength(128)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(128)")
+                        .HasColumnOrder(3);
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)")
+                        .HasColumnOrder(1002);
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnOrder(1003);
+
+                    b.Property<string>("Vin")
+                        .HasMaxLength(17)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(17)")
+                        .HasColumnOrder(16);
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MakeId");
+
+                    b.HasIndex("ModelId");
+
+                    b.HasIndex("TransferCodeHash")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Vehicles_TransferCodeHash")
+                        .HasFilter("[TransferCodeHash] IS NOT NULL AND [DeletedAt] IS NULL");
+
+                    b.HasIndex("PlateLetters", "PlateDigits")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Vehicles_Plate")
+                        .HasFilter("[DeletedAt] IS NULL");
+
+                    b.ToTable("Vehicles", "vehicles", t =>
+                        {
+                            t.HasCheckConstraint("CK_Vehicles_Color", "[Color] IS NULL OR [Color] IN ('White','Black','Silver','Grey','Red','Blue','Green','Brown','Beige','Gold','Yellow','Orange','Other')");
+
+                            t.HasCheckConstraint("CK_Vehicles_ColorOtherName_Length", "[ColorOtherName] IS NULL OR LEN(TRIM([ColorOtherName])) >= 2");
+
+                            t.HasCheckConstraint("CK_Vehicles_ColorOther_Consistent", "([Color] = 'Other' AND [ColorOtherName] IS NOT NULL) OR (([Color] IS NULL OR [Color] <> 'Other') AND [ColorOtherName] IS NULL)");
+
+                            t.HasCheckConstraint("CK_Vehicles_EngineType", "[EngineType] IS NULL OR [EngineType] IN ('Petrol','Diesel','Hybrid','Electric')");
+
+                            t.HasCheckConstraint("CK_Vehicles_FuelGrade", "[FuelGrade] IS NULL OR [FuelGrade] IN ('Octane91','Octane95')");
+
+                            t.HasCheckConstraint("CK_Vehicles_FuelGrade_RequiresPetrolOrHybrid", "[FuelGrade] IS NULL OR [EngineType] IN ('Petrol','Hybrid')");
+
+                            t.HasCheckConstraint("CK_Vehicles_MakeOtherName_Length", "[MakeOtherName] IS NULL OR LEN(TRIM([MakeOtherName])) >= 2");
+
+                            t.HasCheckConstraint("CK_Vehicles_Make_OneOf", "([MakeId] IS NOT NULL AND [MakeOtherName] IS NULL) OR ([MakeId] IS NULL AND [MakeOtherName] IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_Vehicles_MarkedSoldAt_Consistent", "([Status] = 'Sold' AND [MarkedSoldAt] IS NOT NULL AND [TransferCodeHash] IS NOT NULL AND [TransferCodeExpiresAt] IS NOT NULL) OR ([Status] = 'Active' AND [MarkedSoldAt] IS NULL AND [TransferCodeHash] IS NULL AND [TransferCodeExpiresAt] IS NULL)");
+
+                            t.HasCheckConstraint("CK_Vehicles_ModelOtherName_NotEmpty", "[ModelOtherName] IS NULL OR LEN(TRIM([ModelOtherName])) >= 1");
+
+                            t.HasCheckConstraint("CK_Vehicles_ModelYear_Range", "[ModelYear] >= 1950 AND [ModelYear] <= YEAR(SYSUTCDATETIME()) + 1");
+
+                            t.HasCheckConstraint("CK_Vehicles_Model_OneOf", "([ModelId] IS NOT NULL AND [ModelOtherName] IS NULL) OR ([ModelId] IS NULL AND [ModelOtherName] IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_Vehicles_Nickname_NotEmpty", "[Nickname] IS NULL OR LEN(TRIM([Nickname])) >= 1");
+
+                            t.HasCheckConstraint("CK_Vehicles_OdometerKm_Range", "[OdometerKm] IS NULL OR [OdometerKm] BETWEEN 0 AND 2000000");
+
+                            t.HasCheckConstraint("CK_Vehicles_OtherMake_HasOtherModel", "[MakeOtherName] IS NULL OR [ModelId] IS NULL");
+
+                            t.HasCheckConstraint("CK_Vehicles_PlateDigits_Format", "LEN([PlateDigits]) BETWEEN 1 AND 4 AND [PlateDigits] NOT LIKE '%[^0-9]%' AND [PlateDigits] NOT LIKE '0%'");
+
+                            t.HasCheckConstraint("CK_Vehicles_PlateLetters_Format", "LEN([PlateLetters]) BETWEEN 1 AND 3 AND [PlateLetters] NOT LIKE N'%[^ابحدرسصطعقكلمنهوى]%'");
+
+                            t.HasCheckConstraint("CK_Vehicles_SaleExpiredNotice_RequiresActive", "[SaleExpiredNoticeAt] IS NULL OR [Status] = 'Active'");
+
+                            t.HasCheckConstraint("CK_Vehicles_Status", "[Status] IN ('Active','Sold')");
+
+                            t.HasCheckConstraint("CK_Vehicles_TransferCodeExpiresAt_AfterMarkedSold", "[TransferCodeExpiresAt] IS NULL OR [TransferCodeExpiresAt] > [MarkedSoldAt]");
+
+                            t.HasCheckConstraint("CK_Vehicles_Vin_Format", "[Vin] IS NULL OR (LEN([Vin]) = 17 AND [Vin] NOT LIKE '%[^A-HJ-NPR-Z0-9]%' COLLATE Latin1_General_BIN)");
+                        });
+                });
+
+            modelBuilder.Entity("CarLog.Domain.Entities.VehicleMake", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnOrder(0);
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)")
+                        .HasColumnOrder(1000);
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnOrder(1001);
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)")
+                        .HasColumnOrder(1004);
+
+                    b.Property<Guid?>("DeletedBy")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnOrder(1005);
+
+                    b.Property<string>("NameAr")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnOrder(1);
+
+                    b.Property<string>("NameEn")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnOrder(2);
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)")
+                        .HasColumnOrder(1002);
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnOrder(1003);
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NameAr")
+                        .IsUnique()
+                        .HasDatabaseName("UX_VehicleMakes_NameAr")
+                        .HasFilter("[DeletedAt] IS NULL");
+
+                    b.HasIndex("NameEn")
+                        .IsUnique()
+                        .HasDatabaseName("UX_VehicleMakes_NameEn")
+                        .HasFilter("[DeletedAt] IS NULL");
+
+                    b.ToTable("VehicleMakes", "vehicles", t =>
+                        {
+                            t.HasCheckConstraint("CK_VehicleMakes_NameAr_NotEmpty", "LEN(TRIM([NameAr])) > 0");
+
+                            t.HasCheckConstraint("CK_VehicleMakes_NameEn_NotEmpty", "LEN(TRIM([NameEn])) > 0");
+                        });
+                });
+
+            modelBuilder.Entity("CarLog.Domain.Entities.VehicleModel", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnOrder(0);
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)")
+                        .HasColumnOrder(1000);
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnOrder(1001);
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)")
+                        .HasColumnOrder(1004);
+
+                    b.Property<Guid?>("DeletedBy")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnOrder(1005);
+
+                    b.Property<Guid>("MakeId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnOrder(1);
+
+                    b.Property<string>("NameAr")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnOrder(2);
+
+                    b.Property<string>("NameEn")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnOrder(3);
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)")
+                        .HasColumnOrder(1002);
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnOrder(1003);
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MakeId", "NameAr")
+                        .IsUnique()
+                        .HasDatabaseName("UX_VehicleModels_MakeId_NameAr")
+                        .HasFilter("[DeletedAt] IS NULL");
+
+                    b.HasIndex("MakeId", "NameEn")
+                        .IsUnique()
+                        .HasDatabaseName("UX_VehicleModels_MakeId_NameEn")
+                        .HasFilter("[DeletedAt] IS NULL");
+
+                    b.ToTable("VehicleModels", "vehicles", t =>
+                        {
+                            t.HasCheckConstraint("CK_VehicleModels_NameAr_NotEmpty", "LEN(TRIM([NameAr])) > 0");
+
+                            t.HasCheckConstraint("CK_VehicleModels_NameEn_NotEmpty", "LEN(TRIM([NameEn])) > 0");
+                        });
+                });
+
+            modelBuilder.Entity("CarLog.Domain.Entities.VehicleOwnership", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnOrder(0);
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)")
+                        .HasColumnOrder(1000);
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnOrder(1001);
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)")
+                        .HasColumnOrder(1004);
+
+                    b.Property<Guid?>("DeletedBy")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnOrder(1005);
+
+                    b.Property<string>("EndReason")
+                        .HasMaxLength(50)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(50)")
+                        .HasColumnOrder(4);
+
+                    b.Property<DateTime?>("EndedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)")
+                        .HasColumnOrder(3);
+
+                    b.Property<Guid>("OwnerUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnOrder(2);
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)")
+                        .HasColumnOrder(1002);
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnOrder(1003);
+
+                    b.Property<Guid>("VehicleId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnOrder(1);
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("VehicleId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_VehicleOwnerships_VehicleId_Current")
+                        .HasFilter("[EndedAt] IS NULL AND [DeletedAt] IS NULL");
+
+                    b.HasIndex("OwnerUserId", "CreatedAt")
+                        .IsDescending(false, true)
+                        .HasDatabaseName("IX_VehicleOwnerships_OwnerUserId_Current")
+                        .HasFilter("[EndedAt] IS NULL AND [DeletedAt] IS NULL");
+
+                    b.HasIndex("VehicleId", "CreatedAt")
+                        .HasDatabaseName("IX_VehicleOwnerships_VehicleId")
+                        .HasFilter("[DeletedAt] IS NULL");
+
+                    b.ToTable("VehicleOwnerships", "vehicles", t =>
+                        {
+                            t.HasCheckConstraint("CK_VehicleOwnerships_EndReason", "[EndReason] IS NULL OR [EndReason] IN ('Sold','Deleted')");
+
+                            t.HasCheckConstraint("CK_VehicleOwnerships_End_Consistent", "([EndedAt] IS NULL AND [EndReason] IS NULL) OR ([EndedAt] IS NOT NULL AND [EndReason] IS NOT NULL)");
+                        });
+                });
+
             modelBuilder.Entity("CarLog.Domain.Entities.City", b =>
                 {
                     b.HasOne("CarLog.Domain.Entities.Region", null)
@@ -840,6 +1481,46 @@ namespace CarLog.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("CarLog.Domain.Entities.SoldVehicleCopy", b =>
+                {
+                    b.HasOne("CarLog.Domain.Entities.VehicleMake", null)
+                        .WithMany()
+                        .HasForeignKey("MakeId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("CarLog.Domain.Entities.VehicleModel", null)
+                        .WithMany()
+                        .HasForeignKey("ModelId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("CarLog.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CarLog.Domain.Entities.VehicleOwnership", null)
+                        .WithOne()
+                        .HasForeignKey("CarLog.Domain.Entities.SoldVehicleCopy", "VehicleOwnershipId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("CarLog.Domain.Entities.TransferCodeFailedAttempt", b =>
+                {
+                    b.HasOne("CarLog.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CarLog.Domain.Entities.Vehicle", null)
+                        .WithMany()
+                        .HasForeignKey("VehicleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("CarLog.Domain.Entities.User", b =>
                 {
                     b.HasOne("CarLog.Domain.Entities.City", null)
@@ -856,6 +1537,43 @@ namespace CarLog.Infrastructure.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("RegionId")
                         .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("CarLog.Domain.Entities.Vehicle", b =>
+                {
+                    b.HasOne("CarLog.Domain.Entities.VehicleMake", null)
+                        .WithMany()
+                        .HasForeignKey("MakeId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("CarLog.Domain.Entities.VehicleModel", null)
+                        .WithMany()
+                        .HasForeignKey("ModelId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("CarLog.Domain.Entities.VehicleModel", b =>
+                {
+                    b.HasOne("CarLog.Domain.Entities.VehicleMake", null)
+                        .WithMany()
+                        .HasForeignKey("MakeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("CarLog.Domain.Entities.VehicleOwnership", b =>
+                {
+                    b.HasOne("CarLog.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CarLog.Domain.Entities.Vehicle", null)
+                        .WithMany()
+                        .HasForeignKey("VehicleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 #pragma warning restore 612, 618
         }
