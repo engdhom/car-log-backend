@@ -20,10 +20,13 @@ internal static partial class VehicleFormNormalizer
         ['G'] = 'ق', ['K'] = 'ك', ['L'] = 'ل', ['Z'] = 'م', ['N'] = 'ن', ['H'] = 'ه', ['U'] = 'و', ['V'] = 'ى'
     };
 
-    /// <summary>Typed Arabic variants and the stored letter (FR-8 plate rule 2).</summary>
+    /// <summary>Typed Arabic, Persian and Urdu variants and the stored letter (FR-8 plate rule 2, D-77).</summary>
     private static readonly Dictionary<char, char> ArabicVariants = new()
     {
-        ['أ'] = 'ا', ['إ'] = 'ا', ['آ'] = 'ا', ['ي'] = 'ى'
+        ['أ'] = 'ا', ['إ'] = 'ا', ['آ'] = 'ا',
+        ['\u06BE'] = 'ه', ['\u06C1'] = 'ه',
+        ['ي'] = 'ى', ['\u06CC'] = 'ى',
+        ['\u06A9'] = 'ك'
     };
 
     /// <summary>Returns the normalised form.</summary>

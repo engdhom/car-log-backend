@@ -54,7 +54,7 @@ Enums travel as names, as in the account API. Lowering the odometer is allowed (
 ### Plate (D-48, D-69)
 
 - Sent and returned as `{ letters, digits }`, matching the component package.
-- The server normalises before validation and before the uniqueness check: English letters to their Arabic pair, `أ إ آ` to `ا`, `ه`/`هـ` to `ه`, `ي` to `ى`, spaces removed; Arabic-Indic and Persian digits converted, leading zeros removed (`0123` becomes `123`).
+- The server normalises before validation and before the uniqueness check: English letters to their Arabic pair, `أ إ آ` to `ا`, `ه`/`هـ`/`ھ`/`ہ` to `ه`, `ي`/`ی` to `ى`, `ک` to `ك` (D-77), spaces removed; Arabic-Indic and Persian digits converted, leading zeros removed (`0123` becomes `123`).
 - Returned `letters` are the stored Arabic letters without spaces or tatweel, for example `"ابح"`; `digits` are Western digits, for example `"1234"`. Showing both scripts and the tatweel on `ه` is the website's job.
 
 ### VehicleCard (route 3)
