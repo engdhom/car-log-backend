@@ -103,6 +103,19 @@ public sealed class VehicleFormPreparerTests
     }
 
     [Theory]
+    [InlineData("\u06A9\u06C1\u06CC", "كهى")]
+    [InlineData("\u06A9\u06BE\u06CC", "كهى")]
+    [InlineData("\u06CC\u06A9", "ىك")]
+    public async Task The_Persian_form_and_the_Arabic_form_give_the_same_plate_for_the_uniqueness_check(string persian, string arabic)
+    {
+        var persianForm = await Prepare(Input(letters: persian));
+        var arabicForm = await Prepare(Input(letters: arabic));
+
+        Assert.Equal(arabicForm.PlateLetters, persianForm.PlateLetters);
+        Assert.Equal(arabic, persianForm.PlateLetters);
+    }
+
+    [Theory]
     [InlineData("", VehicleRuleCodes.PlateLettersRequired)]
     [InlineData("   ", VehicleRuleCodes.PlateLettersRequired)]
     [InlineData("ابحد", VehicleRuleCodes.PlateLettersInvalid)]
