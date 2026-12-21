@@ -62,9 +62,7 @@ internal sealed class AddVehicleUseCase(
             throw new AppException(VehicleErrorCodes.TransferCodeRequired, ErrorKind.Conflict);
         }
 
-        await EnsureTransferCodeMatchesAsync(input.UserId, vehicle, form.TransferCode, now, cancellationToken);
-
-        return await TakeOverAsync(input.UserId, vehicle, currentOwnership, form.Nickname, now, cancellationToken);
+        return await TakeOverWithCodeAsync(input.UserId, vehicle, currentOwnership, form, now, cancellationToken);
     }
 
     /// <summary>Adds a new vehicle with the user as its first owner, in one save.</summary>
@@ -93,10 +91,51 @@ internal sealed class AddVehicleUseCase(
     }
 
     /// <summary>
-    /// Checks the code with the per user and vehicle lock (D-73). A wrong code is recorded
-    /// and never cancels the seller's code.
+    /// Checks the code and moves the vehicle in one transaction, under a lock on this user and vehicle,
+    /// so parallel attempts are counted one after another and never pass the limit of 5 (D-73).
+    /// A refusal is thrown after the commit, so the recorded wrong attempt is kept.
     /// </summary>
-    private async Task EnsureTransferCodeMatchesAsync(
+    private async Task<AddVehicleOutDto> TakeOverWithCodeAsync(
+        Guid buyerUserId,
+        Vehicle vehicle,
+        VehicleOwnership sellerOwnership,
+        VehicleForm form,
+        DateTime now,
+        CancellationToken cancellationToken)
+    {
+        AppException? refusal = null;
+        try
+        {
+            await unitOfWork.ExecuteInTransactionAsync(async transactionToken =>
+            {
+                await unitOfWork.AcquireExclusiveLockAsync($"TransferCode:{buyerUserId}:{vehicle.Id}", transactionToken);
+
+                refusal = await CheckTransferCodeAsync(buyerUserId, vehicle, form.TransferCode!, now, transactionToken);
+                if (refusal is null)
+                {
+                    await TransferAsync(buyerUserId, vehicle, sellerOwnership, form.Nickname, now, transactionToken);
+                }
+            }, cancellationToken);
+        }
+        catch (AppException exception) when (exception.Code == CommonErrorCodes.ConcurrencyConflict)
+        {
+            // Another buyer with the right code was first (FR-14)
+            throw new AppException(VehicleErrorCodes.PlateRegisteredElsewhere, ErrorKind.Conflict, innerException: exception);
+        }
+
+        if (refusal is not null)
+        {
+            throw refusal;
+        }
+
+        return new AddVehicleOutDto(vehicle.Id, AddVehicleOutcome.Transferred);
+    }
+
+    /// <summary>
+    /// Returns null for the right code, or the error to return: locked after 5 wrong codes in 15 minutes,
+    /// or incorrect after recording the attempt. A wrong code never cancels the seller's code.
+    /// </summary>
+    private async Task<AppException?> CheckTransferCodeAsync(
         Guid userId,
         Vehicle vehicle,
         string transferCode,
@@ -111,7 +150,7 @@ internal sealed class AddVehicleUseCase(
         {
             var unlocksAt = latestTimes[^1] + VehicleRules.TransferCodeLockWindow;
             var retryAfterMinutes = Math.Max(1, (int)Math.Ceiling((unlocksAt - now).TotalMinutes));
-            throw new AppException(
+            return new AppException(
                 VehicleErrorCodes.TransferCodeLocked,
                 ErrorKind.TooManyRequests,
                 new Dictionary<string, object> { ["retryAfterMinutes"] = retryAfterMinutes });
@@ -120,23 +159,24 @@ internal sealed class AddVehicleUseCase(
         // The right code passes
         if (secretHasher.Matches(vehicle.TransferCodeHash!, transferCode))
         {
-            return;
+            return null;
         }
 
         // Record the wrong code and say how many tries are left
         await failedAttempts.AddAsync(TransferCodeFailedAttempt.Record(userId, vehicle.Id), cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
-        throw new AppException(
+
+        return new AppException(
             VehicleErrorCodes.TransferCodeIncorrect,
             ErrorKind.InvalidRequest,
             new Dictionary<string, object> { ["attemptsLeft"] = VehicleRules.MaxFailedTransferCodes - recentCount - 1 });
     }
 
     /// <summary>
-    /// Moves the vehicle to the buyer in one transaction: the seller's copy, the end of the seller's ownership,
+    /// Moves the vehicle to the buyer: the seller's copy, the end of the seller's ownership,
     /// the vehicle Active with the buyer's nickname only (D-67), then the buyer's ownership.
     /// </summary>
-    private async Task<AddVehicleOutDto> TakeOverAsync(
+    private async Task TransferAsync(
         Guid buyerUserId,
         Vehicle vehicle,
         VehicleOwnership sellerOwnership,
@@ -144,27 +184,14 @@ internal sealed class AddVehicleUseCase(
         DateTime now,
         CancellationToken cancellationToken)
     {
-        try
-        {
-            await unitOfWork.ExecuteInTransactionAsync(async transactionToken =>
-            {
-                // The copy is taken before the vehicle changes
-                await soldVehicleCopies.AddAsync(SoldVehicleCopy.Take(vehicle, sellerOwnership), transactionToken);
-                sellerOwnership.End(VehicleOwnershipEndReason.Sold, now);
-                vehicle.CompleteTransfer(buyerNickname);
-                await unitOfWork.SaveChangesAsync(transactionToken);
+        // The copy is taken before the vehicle changes
+        await soldVehicleCopies.AddAsync(SoldVehicleCopy.Take(vehicle, sellerOwnership), cancellationToken);
+        sellerOwnership.End(VehicleOwnershipEndReason.Sold, now);
+        vehicle.CompleteTransfer(buyerNickname);
+        await unitOfWork.SaveChangesAsync(cancellationToken);
 
-                // The seller's ownership is closed first, so the one-current-owner index holds
-                await ownerships.AddAsync(VehicleOwnership.Start(vehicle.Id, buyerUserId), transactionToken);
-                await unitOfWork.SaveChangesAsync(transactionToken);
-            }, cancellationToken);
-        }
-        catch (AppException exception) when (exception.Code == CommonErrorCodes.ConcurrencyConflict)
-        {
-            // Another buyer with the right code was first (FR-14)
-            throw new AppException(VehicleErrorCodes.PlateRegisteredElsewhere, ErrorKind.Conflict, innerException: exception);
-        }
-
-        return new AddVehicleOutDto(vehicle.Id, AddVehicleOutcome.Transferred);
+        // The seller's ownership is closed first, so the one-current-owner index holds
+        await ownerships.AddAsync(VehicleOwnership.Start(vehicle.Id, buyerUserId), cancellationToken);
+        await unitOfWork.SaveChangesAsync(cancellationToken);
     }
 }

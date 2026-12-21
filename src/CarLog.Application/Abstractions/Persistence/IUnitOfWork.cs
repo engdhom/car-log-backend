@@ -12,4 +12,10 @@ public interface IUnitOfWork
     /// Runs work that saves more than once in one database transaction: everything is kept or nothing.
     /// </summary>
     Task ExecuteInTransactionAsync(Func<CancellationToken, Task> work, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Takes an exclusive lock on a name until the current transaction ends, so requests for the same name
+    /// run one after another. Must be called inside <see cref="ExecuteInTransactionAsync"/>.
+    /// </summary>
+    Task AcquireExclusiveLockAsync(string lockName, CancellationToken cancellationToken = default);
 }
