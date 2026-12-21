@@ -1,6 +1,6 @@
-using CarLog.Client.Api.Extensions;
 using CarLog.Api.Shared.Extensions;
 using CarLog.Application;
+using CarLog.Client.Api.Extensions;
 using CarLog.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -13,13 +13,18 @@ builder.Services
     .AddApplication()
     .AddInfrastructure(builder.Configuration)
     .AddGlobalExceptionHandling()
-    .AddHealthEndpoint();
+    .AddHealthEndpoint()
+    .AddJwtAuthentication(builder.Configuration)
+    .AddAccountRateLimiting();
 
 var app = builder.Build();
 
 // Pipeline + routes
 app.UseGlobalExceptionHandling();
 app.UseRequestLogging();
+app.UseAuthentication();
+app.UseAuthorization();
+app.UseRateLimiter();
 app.MapApiEndpoints();
 
 app.Run();

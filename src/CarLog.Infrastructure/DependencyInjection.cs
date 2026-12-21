@@ -1,5 +1,7 @@
 using CarLog.Application.Abstractions.Persistence;
+using CarLog.Application.Abstractions.Security;
 using CarLog.Infrastructure.Persistence;
+using CarLog.Infrastructure.Security;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -20,6 +22,26 @@ public static class DependencyInjection
 
         // Unit of work
         services.AddScoped<IUnitOfWork, UnitOfWork>();
+
+        // Clock, injected so tests can control the time
+        services.AddSingleton(TimeProvider.System);
+
+        // Security settings, checked once at startup
+        services.AddOptions<SecurityOptions>()
+            .Bind(configuration.GetSection(SecurityOptions.SectionName))
+            .Validate(settings => settings.SecretHashKey.Length >= 32, "Security:SecretHashKey must be at least 32 characters")
+            .ValidateOnStart();
+        services.AddOptions<JwtOptions>()
+            .Bind(configuration.GetSection(JwtOptions.SectionName))
+            .Validate(settings => settings.SigningKey.Length >= 32, "Jwt:SigningKey must be at least 32 characters")
+            .Validate(settings => settings.Issuer.Length > 0 && settings.Audience.Length > 0, "Jwt:Issuer and Jwt:Audience are required")
+            .ValidateOnStart();
+
+        // Security services
+        services.AddSingleton<IPasswordHasher, IdentityPasswordHasher>();
+        services.AddSingleton<ISecretGenerator, SecretGenerator>();
+        services.AddSingleton<ISecretHasher, HmacSecretHasher>();
+        services.AddSingleton<IAccessTokenIssuer, JwtAccessTokenIssuer>();
 
         // Find every concrete repository
         var repositoryTypes = typeof(DependencyInjection).Assembly.GetTypes()
