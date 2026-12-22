@@ -9,6 +9,12 @@ namespace CarLog.Application.Features.Client.Vehicles.Common.VehicleFormPreparer
 /// </summary>
 internal sealed class VehicleFormValidator : AbstractValidator<VehicleForm>
 {
+    /// <summary>The JSON field name of the plate letters, used in the error list and to validate the plate alone.</summary>
+    public const string PlateLettersField = "plate.letters";
+
+    /// <summary>The JSON field name of the plate digits.</summary>
+    public const string PlateDigitsField = "plate.digits";
+
     /// <summary>The 1 to 3 Saudi plate letters (FR-8).</summary>
     private const string PlateLettersPattern = "^[ابحدرسصطعقكلمنهوى]{1,3}$";
 
@@ -36,12 +42,12 @@ internal sealed class VehicleFormValidator : AbstractValidator<VehicleForm>
         RuleFor(form => form.PlateLetters)
             .NotEmpty().WithErrorCode(VehicleRuleCodes.PlateLettersRequired)
             .Matches(PlateLettersPattern).WithErrorCode(VehicleRuleCodes.PlateLettersInvalid)
-            .OverridePropertyName("plate.letters");
+            .OverridePropertyName(PlateLettersField);
         RuleFor(form => form.PlateDigits)
             .NotEmpty().WithErrorCode(VehicleRuleCodes.PlateDigitsRequired)
             .Matches("^[0-9]{1,4}$").WithErrorCode(VehicleRuleCodes.PlateDigitsInvalid)
             .NotEqual("0").WithErrorCode(VehicleRuleCodes.PlateDigitsAllZeros)
-            .OverridePropertyName("plate.digits");
+            .OverridePropertyName(PlateDigitsField);
 
         // The written colour is needed with Other (D-50)
         RuleFor(form => form.ColorOtherName)

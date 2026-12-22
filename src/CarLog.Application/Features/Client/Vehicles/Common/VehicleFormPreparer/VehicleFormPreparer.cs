@@ -43,7 +43,8 @@ internal sealed class VehicleFormPreparer(IVehicleReferenceRepository references
     public async Task<bool> HasValidPlateAsync(VehicleForm form, CancellationToken cancellationToken = default) =>
         (await validator.ValidateAsync(
             form,
-            options => options.IncludeProperties(nameof(VehicleForm.PlateLetters), nameof(VehicleForm.PlateDigits)),
+            // The plate rules carry their JSON names, which IncludeProperties matches on
+            options => options.IncludeProperties(VehicleFormValidator.PlateLettersField, VehicleFormValidator.PlateDigitsField),
             cancellationToken)).IsValid;
 
     /// <inheritdoc />
