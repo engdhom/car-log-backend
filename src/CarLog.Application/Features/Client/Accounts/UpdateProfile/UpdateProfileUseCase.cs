@@ -21,14 +21,19 @@ internal sealed class UpdateProfileUseCase(
     /// <summary>The Saudi calling code; Saudi numbers have their own exact rule.</summary>
     private const string SaudiCallingCode = "+966";
 
+    /// <summary>Italy keeps its leading zero in the international number (D-79).</summary>
+    private const string ItalyCallingCode = "+39";
+
     /// <inheritdoc />
     public async Task<ProfileOutDto> ExecuteAsync(UpdateProfileInDto input, CancellationToken cancellationToken = default)
     {
-        // Clean the input, then validate
+        // Clean the input, drop the national zero after a known calling code (D-79), then validate
+        var phoneNumber = InputNormalizer.NormalizePhoneNumber(input.PhoneNumber);
+        var callingCode = await FindCallingCodeAsync(phoneNumber, cancellationToken);
         var normalized = input with
         {
             FullName = InputNormalizer.NormalizeFullName(input.FullName),
-            PhoneNumber = InputNormalizer.NormalizePhoneNumber(input.PhoneNumber)
+            PhoneNumber = RemoveNationalZero(phoneNumber, callingCode)
         };
         await validator.ValidateAndThrowAsync(normalized, cancellationToken);
 
@@ -40,7 +45,15 @@ internal sealed class UpdateProfileUseCase(
         await EnsureLocationsMatchAsync(normalized, cancellationToken);
 
         // A number from outside Saudi Arabia must start with a known calling code (BUG-WEB-01)
-        await EnsureCallingCodeKnownAsync(normalized.PhoneNumber, cancellationToken);
+        if (normalized.PhoneNumber is not null && !IsSaudi(normalized.PhoneNumber) && callingCode is null)
+        {
+            throw new ValidationException([
+                new ValidationFailure(nameof(UpdateProfileInDto.PhoneNumber), "The number starts with no known calling code.")
+                {
+                    ErrorCode = ValidationRuleCodes.PhoneNumberInvalid
+                }
+            ]);
+        }
 
         // Replace and save
         user.UpdateProfile(
@@ -97,27 +110,38 @@ internal sealed class UpdateProfileUseCase(
     }
 
     /// <summary>
-    /// Refuses a number that starts with no country calling code. The Saudi format is already checked by the validator.
+    /// The longest country calling code the number starts with, or null for a Saudi number, no number, or an unknown code.
     /// Lengths per country are not known, so a known code followed by any 7 to 14 digits still passes.
     /// </summary>
-    private async Task EnsureCallingCodeKnownAsync(string? phoneNumber, CancellationToken cancellationToken)
+    private async Task<string?> FindCallingCodeAsync(string? phoneNumber, CancellationToken cancellationToken)
     {
-        if (phoneNumber is null || phoneNumber.StartsWith(SaudiCallingCode, StringComparison.Ordinal))
+        if (phoneNumber is null || IsSaudi(phoneNumber))
         {
-            return;
+            return null;
         }
 
         var callingCodes = await locations.GetCallingCodesAsync(cancellationToken);
-        if (!callingCodes.Any(callingCode => phoneNumber.StartsWith(callingCode, StringComparison.Ordinal)))
-        {
-            throw new ValidationException([
-                new ValidationFailure(nameof(UpdateProfileInDto.PhoneNumber), "The number starts with no known calling code.")
-                {
-                    ErrorCode = ValidationRuleCodes.PhoneNumberInvalid
-                }
-            ]);
-        }
+
+        return callingCodes
+            .Where(callingCode => phoneNumber.StartsWith(callingCode, StringComparison.Ordinal))
+            .MaxBy(callingCode => callingCode.Length);
     }
+
+    /// <summary>Removes one national zero typed after the calling code, except for Italy (D-79).</summary>
+    private static string? RemoveNationalZero(string? phoneNumber, string? callingCode)
+    {
+        if (phoneNumber is null || callingCode is null || callingCode == ItalyCallingCode)
+        {
+            return phoneNumber;
+        }
+
+        var nationalNumber = phoneNumber[callingCode.Length..];
+
+        return nationalNumber.StartsWith('0') ? callingCode + nationalNumber[1..] : phoneNumber;
+    }
+
+    /// <summary>True for a number with the Saudi calling code, which has its own exact rule.</summary>
+    private static bool IsSaudi(string phoneNumber) => phoneNumber.StartsWith(SaudiCallingCode, StringComparison.Ordinal);
 
     /// <summary>The error for a wrong location field.</summary>
     private static AppException InvalidLocation(string field) =>

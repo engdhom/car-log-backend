@@ -115,7 +115,12 @@ Two buyers with the correct code at the same time: the first wins and the second
 
 `MakeRequired`, `MakeOtherNameLength`, `ModelRequired`, `ModelOtherNameLength`, `ModelYearRange`, `PlateLettersRequired`, `PlateLettersInvalid`, `PlateDigitsRequired`, `PlateDigitsInvalid`, `PlateDigitsAllZeros`, `ColorOtherNameLength`, `NicknameLength`, `VinLength`, `VinForbiddenLetters`, `OdometerRange`, `FuelGradeNotAllowed`, `TransferCodeFormat`. Each field returns only its first failing rule. The keys in `errors` are the JSON field names; the plate keys are `plate.letters` and `plate.digits`.
 
-Order of the checks on add and edit: field rules (`ValidationFailed`), then the reference lists (`InvalidReference`), then the plate. On edit, `VehicleNotFound` and `VehicleSold` come before the field rules.
+Order of the checks on add (D-78, plate first):
+
+1. The plate is normalised and checked on its own. When it is valid and belongs to a vehicle marked sold in another account, no other field is checked: without `transferCode` the answer is `409 TransferCodeRequired`; with it, only `transferCode` (`TransferCodeFormat`) and `nickname` (`NicknameLength`) are validated, then the code itself. So the buyer may send only `plate`, `transferCode` and `nickname`; the other fields may be null and `modelYear` 0.
+2. Every other case (invalid plate, free plate, the user's own plate, a plate active in another account): field rules (`ValidationFailed`, all fields), then the reference lists (`InvalidReference`), then `PlateAlreadyYours`, `SaleCancelled` or `PlateRegisteredElsewhere`.
+
+There is no route that checks a plate alone (D-78). On edit, `VehicleNotFound` and `VehicleSold` come before the field rules, then the reference lists, then the plate.
 
 ## 6. Server rules (summary)
 

@@ -36,6 +36,23 @@ internal sealed class VehicleFormPreparer(IVehicleReferenceRepository references
         return form;
     }
 
+    /// <inheritdoc />
+    public VehicleForm Normalize(IVehicleInput input, string? transferCode) => VehicleFormNormalizer.Normalize(input, transferCode);
+
+    /// <inheritdoc />
+    public async Task<bool> HasValidPlateAsync(VehicleForm form, CancellationToken cancellationToken = default) =>
+        (await validator.ValidateAsync(
+            form,
+            options => options.IncludeProperties(nameof(VehicleForm.PlateLetters), nameof(VehicleForm.PlateDigits)),
+            cancellationToken)).IsValid;
+
+    /// <inheritdoc />
+    public async Task ValidateTransferStepAsync(VehicleForm form, CancellationToken cancellationToken = default) =>
+        await validator.ValidateAsync(
+            form,
+            options => options.IncludeProperties(nameof(VehicleForm.TransferCode), nameof(VehicleForm.Nickname)).ThrowOnFailures(),
+            cancellationToken);
+
     /// <summary>The InvalidReference error for a field.</summary>
     private static AppException InvalidReference(string field) =>
         new(VehicleErrorCodes.InvalidReference, ErrorKind.InvalidRequest, new Dictionary<string, object> { ["field"] = field });

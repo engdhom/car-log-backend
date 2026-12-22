@@ -26,24 +26,49 @@ internal sealed class AddVehicleUseCase(
     /// <inheritdoc />
     public async Task<AddVehicleOutDto> ExecuteAsync(AddVehicleInDto input, CancellationToken cancellationToken = default)
     {
-        var form = await formPreparer.PrepareAsync(input, input.TransferCode, cancellationToken);
+        var form = formPreparer.Normalize(input, input.TransferCode);
         var now = timeProvider.GetUtcNow().UtcDateTime;
 
+        // Plate first (D-78): a valid plate is looked up before any other field is checked
+        Vehicle? vehicle = null;
+        VehicleOwnership? currentOwnership = null;
+        if (await formPreparer.HasValidPlateAsync(form, cancellationToken))
+        {
+            vehicle = await vehicles.GetByPlateAsync(form.PlateLetters, form.PlateDigits, cancellationToken);
+            if (vehicle is not null)
+            {
+                // An expired sale returns to the seller first, so its plate is simply taken (D-74)
+                if (vehicle.ExpireSaleIfDue(now))
+                {
+                    await unitOfWork.SaveChangesAsync(cancellationToken);
+                }
+
+                currentOwnership = await ownerships.GetCurrentAsync(vehicle.Id, cancellationToken)
+                    ?? throw new InvalidOperationException($"Vehicle {vehicle.Id} has no current owner.");
+
+                // Sold in another account: the buyer gives only the code and an optional nickname (D-68, D-78)
+                if (vehicle.Status == VehicleStatus.Sold && currentOwnership.OwnerUserId != input.UserId)
+                {
+                    if (form.TransferCode is null)
+                    {
+                        throw new AppException(VehicleErrorCodes.TransferCodeRequired, ErrorKind.Conflict);
+                    }
+
+                    await formPreparer.ValidateTransferStepAsync(form, cancellationToken);
+
+                    return await TakeOverWithCodeAsync(input.UserId, vehicle, currentOwnership, form, now, cancellationToken);
+                }
+            }
+        }
+
+        // Every other case checks every field and the reference lists, as usual
+        form = await formPreparer.PrepareAsync(input, input.TransferCode, cancellationToken);
+
         // A free plate is a new vehicle
-        var vehicle = await vehicles.GetByPlateAsync(form.PlateLetters, form.PlateDigits, cancellationToken);
-        if (vehicle is null)
+        if (vehicle is null || currentOwnership is null)
         {
             return await CreateAsync(input.UserId, form, cancellationToken);
         }
-
-        // An expired sale returns to the seller first, so its plate is simply taken (D-74)
-        if (vehicle.ExpireSaleIfDue(now))
-        {
-            await unitOfWork.SaveChangesAsync(cancellationToken);
-        }
-
-        var currentOwnership = await ownerships.GetCurrentAsync(vehicle.Id, cancellationToken)
-            ?? throw new InvalidOperationException($"Vehicle {vehicle.Id} has no current owner.");
 
         // The user's own plate: refused while active, an untaken sale is cancelled (D-66)
         if (currentOwnership.OwnerUserId == input.UserId)
@@ -51,18 +76,8 @@ internal sealed class AddVehicleUseCase(
             return await ReclaimOwnSaleAsync(vehicle, cancellationToken);
         }
 
-        // Another account: only a sold vehicle with the right code moves (D-62, D-68)
-        if (vehicle.Status == VehicleStatus.Active)
-        {
-            throw new AppException(VehicleErrorCodes.PlateRegisteredElsewhere, ErrorKind.Conflict);
-        }
-
-        if (form.TransferCode is null)
-        {
-            throw new AppException(VehicleErrorCodes.TransferCodeRequired, ErrorKind.Conflict);
-        }
-
-        return await TakeOverWithCodeAsync(input.UserId, vehicle, currentOwnership, form, now, cancellationToken);
+        // Active in another account (D-62)
+        throw new AppException(VehicleErrorCodes.PlateRegisteredElsewhere, ErrorKind.Conflict);
     }
 
     /// <summary>Adds a new vehicle with the user as its first owner, in one save.</summary>

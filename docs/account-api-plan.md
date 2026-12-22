@@ -57,7 +57,7 @@ Validation rule codes (examples): `FullNameRequired`, `FullNameLength`, `FullNam
 ## 3. Server rules (summary)
 
 - Email trimmed and lower-cased; full name trimmed and inner spaces collapsed; Arabic-Indic digits converted in code and phone fields.
-- Phone (BUG-WEB-01): a Saudi number is exactly `+9665` and 8 digits. Any other number must also start with the `callingCode` of a country in `GET /api/locations/countries`, else `PhoneNumberInvalid`. Lengths per country are not checked by the server.
+- Phone (BUG-WEB-01): a Saudi number is exactly `+9665` and 8 digits. Any other number must also start with the `callingCode` of a country in `GET /api/locations/countries`, else `PhoneNumberInvalid`. One national `0` right after the longest matching code is removed, so `+20` `0100…` is saved `+20100…`; Italy `+39` keeps its zero (D-79). Lengths per country are not checked by the server.
 - OTP: 8 digits, 10 minutes, 120 s cooldown, 5 wrong attempts, 5 codes per email per hour, new code cancels old; confirmation and reset codes are separate purposes (D-1, D-19). Codes are stored hashed.
 - Sign-in lock: 5 failures per email in 15 minutes locks 15 minutes (D-7). Per-IP limit: ASP.NET Core rate limiter on the anonymous account routes.
 - Session: JWT access token 60 minutes; refresh token 30 days, rotated on every use, stored hashed; reuse of a revoked token revokes the whole family. Sign-out revokes this device only (FR-4); password reset revokes all (D-20).
