@@ -40,6 +40,9 @@ public sealed class AddVehicleUseCaseTests
 
     public AddVehicleUseCaseTests()
     {
+        formPreparer.Normalize(Arg.Any<IVehicleInput>(), Arg.Any<string?>())
+            .Returns(callInfo => Form(callInfo.ArgAt<string?>(1)));
+        formPreparer.HasValidPlateAsync(Arg.Any<VehicleForm>(), Arg.Any<CancellationToken>()).Returns(true);
         formPreparer.PrepareAsync(Arg.Any<IVehicleInput>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
             .Returns(callInfo => Form(callInfo.ArgAt<string?>(1)));
         secretHasher.Matches(RightCodeHash, RightCode).Returns(true);
@@ -105,14 +108,101 @@ public sealed class AddVehicleUseCaseTests
     }
 
     [Fact]
-    public async Task Invalid_fields_stop_before_any_lookup_or_save()
+    public async Task An_invalid_plate_is_not_looked_up_and_every_field_is_checked()
     {
+        formPreparer.HasValidPlateAsync(default!).ReturnsForAnyArgs(false);
         formPreparer.PrepareAsync(default!, default, default).ThrowsAsyncForAnyArgs(new ValidationException("invalid"));
 
         await Assert.ThrowsAsync<ValidationException>(() => UseCase().ExecuteAsync(Input()));
 
         await vehicles.DidNotReceiveWithAnyArgs().GetByPlateAsync(default!, default!);
+        await formPreparer.ReceivedWithAnyArgs(1).PrepareAsync(default!, default);
         await unitOfWork.DidNotReceiveWithAnyArgs().SaveChangesAsync();
+    }
+
+    [Fact]
+    public async Task Invalid_fields_on_a_free_plate_stop_before_any_save()
+    {
+        formPreparer.PrepareAsync(default!, default, default).ThrowsAsyncForAnyArgs(new ValidationException("invalid"));
+
+        await Assert.ThrowsAsync<ValidationException>(() => UseCase().ExecuteAsync(Input()));
+
+        await vehicles.DidNotReceiveWithAnyArgs().AddAsync(default!);
+        await unitOfWork.DidNotReceiveWithAnyArgs().SaveChangesAsync();
+    }
+
+    // ---------- Plate first (D-78) ----------
+
+    [Fact]
+    public async Task A_plate_sold_elsewhere_without_a_code_asks_for_the_code_without_checking_other_fields()
+    {
+        Registered(SellerId, sold: true);
+
+        var error = await TestData.ThrowsAppException(() => UseCase().ExecuteAsync(Input()));
+
+        Assert.Equal(VehicleErrorCodes.TransferCodeRequired, error.Code);
+        await formPreparer.DidNotReceiveWithAnyArgs().PrepareAsync(default!, default);
+        await formPreparer.DidNotReceiveWithAnyArgs().ValidateTransferStepAsync(default!);
+    }
+
+    [Fact]
+    public async Task The_code_step_checks_only_the_code_and_nickname_then_transfers()
+    {
+        Registered(SellerId, sold: true);
+
+        var result = await UseCase().ExecuteAsync(Input(RightCode));
+
+        Assert.Equal(AddVehicleOutcome.Transferred, result.Outcome);
+        await formPreparer.Received(1).ValidateTransferStepAsync(Arg.Is<VehicleForm>(form => form.TransferCode == RightCode), Arg.Any<CancellationToken>());
+        await formPreparer.DidNotReceiveWithAnyArgs().PrepareAsync(default!, default);
+    }
+
+    [Fact]
+    public async Task A_code_step_that_fails_its_rules_records_no_attempt_and_moves_nothing()
+    {
+        var (vehicle, sellerOwnership) = Registered(SellerId, sold: true);
+        formPreparer.ValidateTransferStepAsync(default!).ThrowsAsyncForAnyArgs(new ValidationException("invalid"));
+
+        await Assert.ThrowsAsync<ValidationException>(() => UseCase().ExecuteAsync(Input("1234")));
+
+        Assert.Empty(addedAttempts);
+        Assert.Equal(VehicleStatus.Sold, vehicle.Status);
+        Assert.Null(sellerOwnership.EndedAt);
+        await unitOfWork.DidNotReceiveWithAnyArgs().ExecuteInTransactionAsync(default!);
+    }
+
+    [Theory]
+    [InlineData("own-active")]
+    [InlineData("own-sold")]
+    [InlineData("elsewhere-active")]
+    [InlineData("free")]
+    public async Task Every_other_plate_checks_every_field(string plateCase)
+    {
+        switch (plateCase)
+        {
+            case "own-active": Registered(UserId, sold: false); break;
+            case "own-sold": Registered(UserId, sold: true); break;
+            case "elsewhere-active": Registered(SellerId, sold: false); break;
+        }
+
+        formPreparer.PrepareAsync(default!, default, default).ThrowsAsyncForAnyArgs(new ValidationException("invalid"));
+
+        await Assert.ThrowsAsync<ValidationException>(() => UseCase().ExecuteAsync(Input(RightCode)));
+
+        await formPreparer.DidNotReceiveWithAnyArgs().ValidateTransferStepAsync(default!);
+        secretHasher.DidNotReceiveWithAnyArgs().Matches(default!, default!);
+    }
+
+    [Fact]
+    public async Task An_expired_sale_elsewhere_counts_as_active_so_every_field_is_checked()
+    {
+        Registered(SellerId, sold: true, codeExpiresAt: TestData.Now);
+
+        var error = await TestData.ThrowsAppException(() => UseCase().ExecuteAsync(Input(RightCode)));
+
+        Assert.Equal(VehicleErrorCodes.PlateRegisteredElsewhere, error.Code);
+        await formPreparer.ReceivedWithAnyArgs(1).PrepareAsync(default!, default);
+        await formPreparer.DidNotReceiveWithAnyArgs().ValidateTransferStepAsync(default!);
     }
 
     // ---------- The user's own plate (D-66) ----------
@@ -276,7 +366,7 @@ public sealed class AddVehicleUseCaseTests
     public async Task The_right_code_moves_the_vehicle_with_its_details_and_only_the_buyer_nickname()
     {
         var (vehicle, sellerOwnership) = Registered(SellerId, sold: true);
-        formPreparer.PrepareAsync(Arg.Any<IVehicleInput>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
+        formPreparer.Normalize(Arg.Any<IVehicleInput>(), Arg.Any<string?>())
             .Returns(Form(RightCode, nickname: "سيارة المشتري") with { OdometerKm = 1, Vin = null, ModelYear = 2026 });
 
         var result = await UseCase().ExecuteAsync(Input(RightCode));

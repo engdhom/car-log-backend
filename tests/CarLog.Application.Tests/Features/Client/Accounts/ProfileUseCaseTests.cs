@@ -38,8 +38,8 @@ public sealed class ProfileUseCaseTests
         locations.GetCallingCodesAsync(Arg.Any<CancellationToken>()).Returns(KnownCallingCodes);
     }
 
-    /// <summary>The calling codes the country list knows in these tests (+1, +20, +966 and +971).</summary>
-    private static readonly IReadOnlyList<string> KnownCallingCodes = ["+1", "+20", "+966", "+971"];
+    /// <summary>The calling codes the country list knows in these tests; +1868 shares its start with +1.</summary>
+    private static readonly IReadOnlyList<string> KnownCallingCodes = ["+1", "+20", "+39", "+44", "+966", "+971", "+1868"];
 
     private static TLocation Location<TLocation>(string nameAr) where TLocation : class =>
         EntityFactory.Create<TLocation>().With("NameAr", nameAr).With("NameEn", nameAr);
@@ -209,6 +209,68 @@ public sealed class ProfileUseCaseTests
         await UpdateUseCase().ExecuteAsync(Input(phoneNumber: null));
 
         await locations.DidNotReceiveWithAnyArgs().GetCallingCodesAsync(default);
+    }
+
+    // The national zero after the calling code (D-79)
+
+    [Theory]
+    [InlineData("+20 0100 123 4567", "+201001234567")]
+    [InlineData("+2001001234567", "+201001234567")]
+    [InlineData("+44 07911 123456", "+447911123456")]
+    [InlineData("+971 050 123 4567", "+971501234567")]
+    [InlineData("+1 0212 555 0100", "+12125550100")]
+    [InlineData("+201001234567", "+201001234567")]
+    [InlineData("+٢٠ ٠١٠٠١٢٣٤٥٦٧", "+201001234567")]
+    public async Task One_national_zero_after_the_calling_code_is_removed_and_saved(string phoneNumber, string expected)
+    {
+        var profile = await UpdateUseCase().ExecuteAsync(Input(phoneNumber: phoneNumber));
+
+        Assert.Equal(expected, profile.PhoneNumber);
+        Assert.Equal(expected, user.PhoneNumber);
+    }
+
+    [Fact]
+    public async Task Only_one_zero_is_removed()
+    {
+        var profile = await UpdateUseCase().ExecuteAsync(Input(phoneNumber: "+20 00100 1234567"));
+
+        Assert.Equal("+2001001234567", profile.PhoneNumber);
+    }
+
+    [Theory]
+    [InlineData("+39 06 1234 5678", "+390612345678")]
+    [InlineData("+39 333 123 4567", "+393331234567")]
+    public async Task Italy_keeps_its_leading_zero(string phoneNumber, string expected)
+    {
+        var profile = await UpdateUseCase().ExecuteAsync(Input(phoneNumber: phoneNumber));
+
+        Assert.Equal(expected, profile.PhoneNumber);
+    }
+
+    [Fact]
+    public async Task The_longest_matching_code_decides_where_the_national_zero_is()
+    {
+        var profile = await UpdateUseCase().ExecuteAsync(Input(phoneNumber: "+1868 0620 1234"));
+
+        Assert.Equal("+18686201234", profile.PhoneNumber);
+    }
+
+    [Fact]
+    public async Task A_Saudi_number_with_its_zero_is_still_cleaned_without_reading_the_codes()
+    {
+        var profile = await UpdateUseCase().ExecuteAsync(Input(phoneNumber: "+966 0512345678"));
+
+        Assert.Equal("+966512345678", profile.PhoneNumber);
+        await locations.DidNotReceiveWithAnyArgs().GetCallingCodesAsync(default);
+    }
+
+    [Fact]
+    public async Task An_unknown_code_with_a_zero_still_fails_and_is_not_saved()
+    {
+        var error = await Assert.ThrowsAsync<ValidationException>(() => UpdateUseCase().ExecuteAsync(Input(phoneNumber: "+28 0123456789")));
+
+        Assert.Equal(ValidationRuleCodes.PhoneNumberInvalid, Assert.Single(error.Errors).ErrorCode);
+        Assert.Null(user.PhoneNumber);
     }
 
     [Fact]
