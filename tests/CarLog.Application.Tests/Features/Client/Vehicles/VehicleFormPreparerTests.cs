@@ -341,6 +341,69 @@ public sealed class VehicleFormPreparerTests
         Assert.Equal(VehicleRuleCodes.TransferCodeFormat, await FailsWith(Input(transferCode: code), "TransferCode"));
     }
 
+    // ---------- Plate first (D-78): the two narrow checks ----------
+
+    private static VehicleForm BrokenOtherFields(string letters = "ا ب ح", string digits = "1234", string? transferCode = "12345678", string? nickname = "سيارتي") =>
+        VehicleFormNormalizer.Normalize(Input(letters: letters, digits: digits, modelYear: 1900, vin: "SHORT", odometerKm: -1,
+            fuelGrade: FuelGrade.Octane91, transferCode: transferCode, nickname: nickname, useListMake: false), transferCode);
+
+    [Fact]
+    public async Task A_valid_plate_passes_the_plate_check_even_when_every_other_field_is_wrong()
+    {
+        Assert.True(await Preparer().HasValidPlateAsync(BrokenOtherFields()));
+    }
+
+    [Theory]
+    [InlineData("ابحد", "1234")]
+    [InlineData("", "1234")]
+    [InlineData("ابح", "0")]
+    [InlineData("ابح", "12345")]
+    public async Task An_invalid_plate_fails_the_plate_check(string letters, string digits)
+    {
+        Assert.False(await Preparer().HasValidPlateAsync(BrokenOtherFields(letters, digits)));
+    }
+
+    [Fact]
+    public async Task The_plate_check_never_reads_the_lists()
+    {
+        await Preparer().HasValidPlateAsync(BrokenOtherFields());
+
+        await references.DidNotReceiveWithAnyArgs().MakeExistsAsync(default);
+        await references.DidNotReceiveWithAnyArgs().FindModelAsync(default);
+    }
+
+    [Fact]
+    public async Task The_transfer_step_ignores_every_other_field()
+    {
+        await Preparer().ValidateTransferStepAsync(BrokenOtherFields());
+
+        await references.DidNotReceiveWithAnyArgs().MakeExistsAsync(default);
+    }
+
+    [Theory]
+    [InlineData("1234", "سيارتي", "TransferCode", VehicleRuleCodes.TransferCodeFormat)]
+    [InlineData("1234567a", "سيارتي", "TransferCode", VehicleRuleCodes.TransferCodeFormat)]
+    [InlineData("12345678", "1234567890123456789012345678901", "Nickname", VehicleRuleCodes.NicknameLength)]
+    public async Task The_transfer_step_fails_only_on_the_code_or_the_nickname(string code, string nickname, string propertyName, string errorCode)
+    {
+        var error = await Assert.ThrowsAsync<ValidationException>(() => Preparer().ValidateTransferStepAsync(BrokenOtherFields(transferCode: code, nickname: nickname)));
+
+        var failure = Assert.Single(error.Errors);
+        Assert.Equal(propertyName, failure.PropertyName);
+        Assert.Equal(errorCode, failure.ErrorCode);
+    }
+
+    [Fact]
+    public void Normalize_cleans_without_validating()
+    {
+        var form = Preparer().Normalize(Input(letters: "a b j", digits: "٠١٢", modelYear: 1900, transferCode: "١٢٣٤ ٥٦٧٨"), "١٢٣٤ ٥٦٧٨");
+
+        Assert.Equal("ابح", form.PlateLetters);
+        Assert.Equal("12", form.PlateDigits);
+        Assert.Equal("12345678", form.TransferCode);
+        Assert.Equal(1900, form.ModelYear);
+    }
+
     // ---------- Lists (InvalidReference), after the field rules ----------
 
     [Fact]
